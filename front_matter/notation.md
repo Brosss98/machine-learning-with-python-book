@@ -209,6 +209,20 @@ In code, the data matrix is an array `X` of shape `(n, d)`, with one sample per 
 | $\mathbf{H},\ \tilde{\mathbf{K}},\ \mu_j,\ \mathbf{a}_j$ | Centering matrix $\mathbf{I}-\frac1n\mathbf{1}\mathbf{1}^\top$, centered Gram matrix $\mathbf{H}\mathbf{K}\mathbf{H}$ and its eigenvalues and unit eigenvectors (Theorem 13.10); $\mu_j/n$ is the variance of the $j$-th kernel principal component |
 | PRESS | Predictive residual sum of squares of the entry-wise cross-validation of the number of components (Section 13.5.2) |
 
+## Neural networks (Chapter 14)
+
+| Symbol | Meaning |
+|---|---|
+| $\varphi,\ \sigma,\ \tanh$ | Activation function (applied entrywise), the sigmoid $1/(1+e^{-z})$ and the hyperbolic tangent; ReLU is $\max(0,z)$ (Section 14.2.2) |
+| $\mathbf{W}^{(l)},\ \mathbf{b}^{(l)},\ n_l,\ L$ | Weight matrix $n_l\times n_{l-1}$ and bias vector of layer $l$, its width, and the number of layers; $\mathbf{W}_1,\mathbf{W}_2$ for a network with one hidden layer (Section 14.3). (Not the loading matrix of PPCA, Chapter 13) |
+| $\mathbf{z}^{(l)},\ \mathbf{a}^{(l)},\ \mathbf{Z},\ \mathbf{H},\ \mathbf{L}$ | Pre-activation and activation of layer $l$ (14.4); for a mini-batch, the matrices of pre-activations, hidden activations and logits (14.9). (The score $z_j$ of Chapter 13 and the logits are different objects) |
+| $h$ | Number of hidden units (width of a hidden layer) |
+| $\mathbf{p},\ \mathbf{e}_y$ | Softmax probabilities of the logits and the $y$-th unit vector; the gradient of the cross-entropy with respect to the logits is $\mathbf{p}-\mathbf{e}_y$ (Proposition 14.6) |
+| $\mathbf{D}_1,\ \mathbf{D}_2$ | Error signals (gradients of the loss with respect to the pre-activations of the hidden layer and of the output, divided by the batch size), (14.10) |
+| $R,\ \gamma$ | Radius of the data and margin of a separating hyperplane in the perceptron bound $(R/\gamma)^2$ (Theorem 14.1; the margin of Chapter 8 with unit-norm $\mathbf{w}$) |
+| $\omega_f(\delta)$ | Modulus of continuity $\sup_{|x-y|\le\delta}|f(x)-f(y)|$ (Theorem 14.3) |
+| $g^{\circ k}$ | The $k$-fold composition of the tent map $g$ (Proposition 14.5) |
+
 ## Probability
 
 | Symbol | Meaning |

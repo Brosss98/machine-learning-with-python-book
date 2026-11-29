@@ -12,7 +12,7 @@ import platform
 from importlib.metadata import version
 
 print("Python", platform.python_version())
-for pkg in ["numpy", "scipy", "pandas", "matplotlib", "scikit-learn"]:
+for pkg in ["numpy", "scipy", "pandas", "matplotlib", "scikit-learn", "torch"]:
     print(f"{pkg:<14}{version(pkg)}")
 
 # %%
@@ -4299,3 +4299,277 @@ solution_13_10()
 # The values for $\varepsilon=0$ are those of Section 13.6.6. For large $\varepsilon$ the transform tends to $\varepsilon^{-1/2}\mathbf{I}$ on the centered data, so that the data are the standardized ones up to a scale: $5$-NN reaches $0.9660$ and $0.9666$ and $k$-means $0.897$, the values for the standardized features of the chapter. The accuracy increases with $\varepsilon$ on the whole grid, and the best value is the limit: no amount of whitening beats plain standardization for distance-based methods on these data, and regularizing the whitening only removes part of the damage that it does.
 #
 # For (c), with constructed Gaussian noise of standard deviation $0.3$ (variance $0.09$ in every standardized direction) added to the validation images only, the loss of $5$-NN accuracy is $0.037$, $0.037$, $0.038$, $0.009$, $0.004$, $0.006$ on Wine and $0.365$, $0.192$, $0.021$, $0.005$, $-0.001$, $0.006$ on Breast Cancer for $\varepsilon=0,10^{-3},10^{-2},10^{-1},1,10$. In direction $j$ the whitened signal has variance $\lambda_j/(\lambda_j+\varepsilon)$ and the whitened noise $0.09/(\lambda_j+\varepsilon)$, so the ratio of noise to signal is $0.09/\lambda_j$ *whatever* $\varepsilon$: what $\varepsilon$ changes is the weight $1/(\lambda_j+\varepsilon)$ that the direction receives in the squared distance. The directions with $\lambda_j\ll0.09$ are mostly noise, and with $\varepsilon=0$ they receive the largest weights of all. The smallest eigenvalue of Breast Cancer is $0.00013$, three orders of magnitude below the noise variance: its direction is multiplied by $1/\sqrt{\lambda_j}\approx88$, so that the noise of standard deviation $0.3$ becomes a perturbation of about $26$ in that coordinate while the other whitened coordinates have unit variance, and the classifier is lost ($0.815\to0.449$ with noise). The loss disappears once $\varepsilon$ is of the order of the noise variance, which caps all the weights at $1/\varepsilon$ ($\varepsilon=0.1$: $0.005$). The smallest eigenvalue of Wine is $0.104$, just above the noise variance, and whitening hurts less there ($0.037$), with the same cure at $\varepsilon=0.1$. The rule of thumb is that the regularization should be at least as large as the variance of the noise in the weak directions.
+
+# %% [markdown]
+# ## C.14 Chapter 14 — Neural Network Fundamentals
+#
+# ### Manual exercises
+#
+# **Solution 14.1 — Derivatives of the activations.**
+#
+# (a) With $\sigma(z)=1/(1+e^{-z})$, $\sigma'(z)=e^{-z}/(1+e^{-z})^2=\sigma(z)\,(1-\sigma(z))$. Next, $\tanh z=\dfrac{1-e^{-2z}}{1+e^{-2z}}=\dfrac{2}{1+e^{-2z}}-1=2\sigma(2z)-1$. Differentiating, $\tanh'z=4\sigma'(2z)=4\sigma(2z)(1-\sigma(2z))$, and since $\sigma(2z)=(1+\tanh z)/2$ this is $(1+\tanh z)(1-\tanh z)=1-\tanh^2z$.
+#
+# (b) $\sigma(1-\sigma)$ is largest when $\sigma=\tfrac12$, that is at $z=0$, where it equals $\tfrac14$; $1-\tanh^2z$ is largest at $z=0$, where it equals $1$.
+#
+# (c) The chain rule gives $\dfrac{\partial a_{10}}{\partial a_0}=\prod_{l=1}^{10}w\,\sigma'(z_l)$, whose absolute value is at most $(|w|/4)^{10}$; for $w=1$ this is $4^{-10}=9.5\times10^{-7}$. The bound does not shrink only if $|w|\ge4$, and then the pre-activations $wa_{l-1}$ are large unless $a_{l-1}$ is near $0$, so that the units saturate and the factors $\sigma'(z_l)$ are far below $\tfrac14$: the weights cannot compensate in general. This is the vanishing gradient that Chapter 15 studies.
+#
+# (d) The derivative of the ReLU is $1$ on the active side, so there is no systematic factor $\tfrac14$: the product is a product of the weights of the active units, which is stable when they have norm about $1$ and explodes or vanishes geometrically otherwise. What can go wrong is the other value of the derivative: a unit with $z<0$ has derivative $0$ and cuts the signal completely, and a unit that is negative for every example is dead (Worked example 14.1).
+#
+# **Solution 14.2 — The perceptron by hand.**
+#
+# (a) The augmented points are $\mathbf{x}_1=(1,0,1)$, $\mathbf{x}_2=(0,1,1)$, $\mathbf{x}_3=(-1,-1,1)$ with $y=(+1,+1,-1)$. From $\mathbf{w}=\mathbf{0}$: the first point has $y\,\mathbf{w}^\top\mathbf{x}=0\le0$, a mistake, and $\mathbf{w}=(1,0,1)$. The second has $\mathbf{w}^\top\mathbf{x}_2=1>0$: correct. The third has $\mathbf{w}^\top\mathbf{x}_3=-1+0+1=0$, so $y\,\mathbf{w}^\top\mathbf{x}_3=0$, a mistake, and $\mathbf{w}=(1,0,1)-(-1,-1,1)=(2,1,0)$. In the second pass $\mathbf{w}^\top\mathbf{x}_1=2$, $\mathbf{w}^\top\mathbf{x}_2=1$ and $y\,\mathbf{w}^\top\mathbf{x}_3=3$ are all positive: the algorithm stops after $2$ mistakes, with $\mathbf{w}=(2,1,0)$, the line $2x_1+x_2=0$ through the origin.
+#
+# (b) For $\mathbf{w}^\ast=(1,1,0)/\sqrt2$ the values $y_i\mathbf{w}^{\ast\top}\mathbf{x}_i$ are $1/\sqrt2$, $1/\sqrt2$ and $2/\sqrt2$, so $\gamma=1/\sqrt2=0.707$. The largest norm is that of $\mathbf{x}_3$, $R=\sqrt3$, and $(R/\gamma)^2=3/\tfrac12=6$. The algorithm made $2\le6$ mistakes: the bound holds with a good margin of safety, as it does on Iris.
+#
+# (c) If the points are multiplied by $10$ and then the $1$ is appended, the vectors are $(10,0,1)$, $(0,10,1)$, $(-10,-10,1)$. The first point is a mistake and $\mathbf{w}=(10,0,1)$; then $\mathbf{w}^\top\mathbf{x}_2=1>0$ and $y\,\mathbf{w}^\top\mathbf{x}_3=99>0$, and nothing else is wrong: $1$ mistake. The margin is $10/\sqrt2=7.07$, $R=\sqrt{201}=14.18$ and the bound is $4.02$: it changed, because the bias coordinate was not scaled. If the whole augmented vector is multiplied by $10$, then $R$ and $\gamma$ are both multiplied by $10$, the bound is $6$ again and the run is the same as in (a) ($2$ mistakes, $\mathbf{w}=(20,10,0)$): the bound $(R/\gamma)^2$ is invariant to the scale of the data as a whole, and depends only on its shape.
+#
+# **Solution 14.3 — Building networks by hand.**
+#
+# (a) $|x|=\max(0,x)+\max(0,-x)$: two hidden units with input weights $(1,-1)$, zero biases and output weights $(1,1)$.
+#
+# (b) With $\mathbf{x}=(x_1,x_2)$, $\max(x_1,x_2)=x_2+\max(0,x_1-x_2)$ and $x_2=\max(0,x_2)-\max(0,-x_2)$, so $\max(x_1,x_2)=\max(0,x_1-x_2)+\max(0,x_2)-\max(0,-x_2)$: three hidden units with input weights $(1,-1)$, $(0,1)$, $(0,-1)$, zero biases and output weights $(1,1,-1)$. For $\mathbf{x}=(2,3)$ it gives $0+3-0=3$ and for $(5,-2)$ it gives $7+0-2=5$.
+#
+# (c) By (14.5), $784\cdot256+256=200\,960$, $256\cdot128+128=32\,896$ and $128\cdot10+10=1\,290$, in all $235\,146$ parameters, against $784\cdot10+10=7\,850$ for the softmax regression: about $30$ times as many.
+#
+# **Solution 14.4 — The ReLU interpolation of $x^2$.**
+#
+# (a) The values at the knots $0,\tfrac14,\tfrac12,\tfrac34,1$ are $0,\tfrac1{16},\tfrac14,\tfrac9{16},1$, so the slopes of the chords are $s_k=4\,(f(x_{k+1})-f(x_k))=\tfrac14,\tfrac34,\tfrac54,\tfrac74$, and the output weights $c_0=s_0=\tfrac14$, $c_k=s_k-s_{k-1}=\tfrac12$ for $k=1,2,3$:
+# $$f_4(x)=\tfrac14\max(0,x)+\tfrac12\max(0,x-\tfrac14)+\tfrac12\max(0,x-\tfrac12)+\tfrac12\max(0,x-\tfrac34).$$
+#
+# (b) $c_k=s_k-s_{k-1}=n\big[(f(x_{k+1})-f(x_k))-(f(x_k)-f(x_{k-1}))\big]=n\,(f(x_{k+1})-2f(x_k)+f(x_{k-1}))$, the second difference. For $f=x^2$ the second difference is $2h^2=2/n^2$, so $c_k=2/n=\tfrac12$. Inside the cell $[x_k,x_{k+1}]$ the chord of $x^2$ lies above the parabola by exactly $(x-x_k)(x_{k+1}-x)$, which is largest at the midpoint, where it is $h^2/4=\tfrac1{64}=0.015625$ (for instance $f_4(\tfrac18)=\tfrac14\cdot\tfrac18=\tfrac1{32}$ against $f(\tfrac18)=\tfrac1{64}$). The bound of Theorem 14.3 is $\lVert f''\rVert_\infty/(8n^2)=2/128=\tfrac1{64}$: it is attained, so it cannot be improved for this function.
+#
+# (c) The error is $1/(4n^2)\le10^{-4}$ when $n^2\ge2500$, that is for $n\ge50$ hidden units.
+#
+# **Solution 14.5 — The softmax cross-entropy by hand.**
+#
+# (a) $\sum_je^{z_j}=e^2+1+e^{-1}=7.3891+1+0.3679=8.7570$, so $\mathbf{p}=(0.8438,\,0.1142,\,0.0420)$. The loss is $-\ln p_3=\ln8.7570+1=2.1698+1=3.1698$, and the gradient is $\mathbf{p}-\mathbf{e}_3=(0.8438,\,0.1142,\,-0.9580)$.
+#
+# (b) Adding $c$ to all the logits multiplies every exponential by $e^{c}$, which cancels in the ratios $p_k$, so $\mathbf{p}$ and the gradient are unchanged; the loss $\ln\sum_je^{z_j+c}-(z_3+c)=c+\ln\sum_je^{z_j}-z_3-c$ is unchanged too. (This is why subtracting the largest logit is harmless, and why the Hessian has a zero eigenvalue along $\mathbf{1}$.)
+#
+# (c) The trace of $\mathrm{diag}(\mathbf{p})-\mathbf{p}\mathbf{p}^\top$ is $\sum_ip_i(1-p_i)=1-\sum_ip_i^2=1-0.7268=0.2732$, and the sum of the principal $2\times2$ minors is $3p_1p_2p_3=3\cdot0.8438\cdot0.1142\cdot0.0420=0.01214$. With the eigenvalue $0$ the other two satisfy $\lambda^2-0.2732\lambda+0.01214=0$, that is $\lambda=\big(0.2732\pm\sqrt{0.02608}\big)/2=0.2173$ and $0.0559$ (the same as a numerical eigenvalue computation). The Hessian is positive semidefinite, and its curvature is small when one class has almost all of the probability.
+
+# %% [markdown]
+# ### Python exercises
+#
+# The five solutions share the setup cell below (the Digits split of Chapter 14 and the imports) and the helper functions of Section 14.7.4, repeated so that this appendix runs on its own. Every network is trained with Adam at $10^{-3}$ on mini-batches of $32$ for $100$ epochs, and the epoch with the smallest validation loss is kept; the numbers quoted below are those printed by the code.
+
+# %%
+import copy
+import torch
+import torch.nn as nn
+from torch.utils.data import DataLoader, TensorDataset
+from sklearn.datasets import load_digits
+from sklearn.model_selection import train_test_split
+
+torch.manual_seed(SEED)
+dg = load_digits()
+Xd_trf, Xd_te, yd_trf, yd_te = train_test_split(dg.data / 16, dg.target, test_size=0.25, random_state=SEED, stratify=dg.target)
+Xd_tr, Xd_va, yd_tr, yd_va = train_test_split(Xd_trf, yd_trf, test_size=0.2, random_state=SEED, stratify=yd_trf)
+print("torch", torch.__version__, "| Digits train / validation / test:", len(Xd_tr), len(Xd_va), len(Xd_te))
+
+# %%
+def tt(a, dtype=torch.float32):
+    return torch.as_tensor(np.asarray(a), dtype=dtype)
+
+
+def make_data(Xtr, ytr, Xva, yva, Xte, yte, task):
+    """Tensors for (train, validation, test). Binary and regression targets have shape (n, 1); class indices are int64."""
+    def prep(y):
+        y = tt(y, torch.long if task == "multiclass" else torch.float32)
+        return y.reshape(-1, 1) if task in ("binary", "regression") else y
+    return [tt(Xtr), prep(ytr), tt(Xva), prep(yva), tt(Xte), prep(yte)]
+
+
+LOSSES = {"binary": nn.BCEWithLogitsLoss, "multiclass": nn.CrossEntropyLoss, "regression": nn.MSELoss}
+
+
+def score(task, out, y, y_sd=1.0):
+    """Accuracy for the classification tasks; RMSE in the original units for the regression (y_sd undoes the standardization)."""
+    if task == "binary":
+        return float(((out > 0).float() == y).float().mean())
+    if task == "multiclass":
+        return float((out.argmax(dim=1) == y).float().mean())
+    return float(torch.sqrt(((out - y) ** 2).mean()) * y_sd)
+
+
+def fit(model, task, data, epochs, lr, batch_size, seed, weight_decay=0.0, y_sd=1.0):
+    """Train with Adam on mini-batches; keep the epoch with the smallest validation loss; return the scores at that epoch."""
+    Xtr, ytr, Xva, yva, Xte, yte = data
+    loss_fn = LOSSES[task]()
+    opt = torch.optim.Adam([p for p in model.parameters() if p.requires_grad], lr=lr, weight_decay=weight_decay)
+    gen = torch.Generator()
+    gen.manual_seed(seed)
+    loader = DataLoader(TensorDataset(Xtr, ytr), batch_size=batch_size, shuffle=True, generator=gen)
+    hist = {"train": [], "val": []}
+    best = {"val": float("inf"), "epoch": 0, "state": None}
+    for epoch in range(1, epochs + 1):
+        model.train()
+        for xb, yb in loader:
+            opt.zero_grad()
+            loss_fn(model(xb), yb).backward()
+            opt.step()
+        model.eval()
+        with torch.no_grad():
+            l_tr, l_va = loss_fn(model(Xtr), ytr).item(), loss_fn(model(Xva), yva).item()
+        hist["train"].append(l_tr); hist["val"].append(l_va)
+        if l_va < best["val"]:
+            best = {"val": l_va, "epoch": epoch, "state": copy.deepcopy(model.state_dict())}
+    model.load_state_dict(best["state"])
+    model.eval()
+    with torch.no_grad():
+        return {"epoch": best["epoch"], "val_loss": best["val"], "hist": hist, "train": score(task, model(Xtr), ytr, y_sd),
+                "val": score(task, model(Xva), yva, y_sd), "test": score(task, model(Xte), yte, y_sd)}
+
+
+def run_seeds(make, task, data, epochs, lr, batch_size, seeds=range(5), **kw):
+    """Train one model per seed (the seed fixes the initial weights and the order of the mini-batches)."""
+    out = []
+    for s in seeds:
+        torch.manual_seed(s)
+        out.append(fit(make(), task, data, epochs, lr, batch_size, seed=s, **kw))
+    return out
+
+
+def summarize(results, n_test=None):
+    test = np.array([r["test"] for r in results])
+    d = {"test mean": test.mean(), "test sd": test.std(ddof=1), "best epoch (median)": float(np.median([r["epoch"] for r in results])),
+         "validation loss": np.mean([r["val_loss"] for r in results]), "train score": np.mean([r["train"] for r in results])}
+    if n_test is not None:
+        d["test errors (mean)"] = (1 - test.mean()) * n_test
+    return d
+
+data_d = make_data(Xd_tr, yd_tr, Xd_va, yd_va, Xd_te, yd_te, "multiclass")
+mk_d = lambda: nn.Sequential(nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 10))
+
+# %% [markdown]
+# **Solution 14.6 — Dead units.**
+
+# %%
+def solution_14_6(seeds=range(5)):
+    """Dead ReLU units (never active on the training set) at initialization and at the selected epoch."""
+    Xt = tt(Xd_tr)
+    rows = []
+    for s in seeds:
+        torch.manual_seed(s)
+        net = mk_d()
+        with torch.no_grad():
+            frac0 = (net[0](Xt) > 0).float().mean(dim=0)
+        r = fit(net, "multiclass", data_d, epochs=100, lr=1e-3, batch_size=32, seed=s)
+        with torch.no_grad():
+            frac1 = (net[0](Xt) > 0).float().mean(dim=0)
+        rows.append({"seed": s, "dead at init": int((frac0 == 0).sum()), "dead after training": int((frac1 == 0).sum()),
+                     "median active fraction at init": float(frac0.median()), "median active fraction after": float(frac1.median()),
+                     "test accuracy": r["test"], "selected epoch": r["epoch"]})
+    df = pd.DataFrame(rows)
+    print(df.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+    print("mean dead units at init / after training:", df["dead at init"].mean(), "/", df["dead after training"].mean())
+
+
+solution_14_6()
+
+# %% [markdown]
+# For (a), at initialization $2$ or $3$ of the $64$ hidden units are never active on the $1077$ training images (mean $2.4$ over the five seeds); at the selected epoch it is $4$ to $9$ (mean $6.4$). The two counts are not matched unit by unit, so the table does not say whether a unit that is dead after training was already dead at the start. For (b), the median unit is active on $35\%$ to $63\%$ of the images at initialization (mean $45\%$) and on $89\%$ to $91\%$ at the selected epoch (mean $90\%$). For (c), the statement is right on average at initialization (the median fraction is close to one half) but it varies from seed to seed, and it stops being true after training: most units are then active on most images, and about a tenth of them are dead. The test accuracies of the five networks are $0.9756$, $0.9800$, $0.9800$, $0.9756$ and $0.9667$, the values of Section 14.8, and the selected epochs are between $96$ and $100$.
+
+# %% [markdown]
+# **Solution 14.7 — Weight decay.**
+
+# %%
+def solution_14_7(wds=(0.0, 1e-4, 1e-3, 1e-2), seeds=range(3)):
+    """Adam with coupled L2 weight decay on Digits: test accuracy, validation loss and size of the first-layer weights."""
+    rows = []
+    for wd in wds:
+        res, norms = [], []
+        for s in seeds:
+            torch.manual_seed(s)
+            net = mk_d()
+            res.append(fit(net, "multiclass", data_d, epochs=100, lr=1e-3, batch_size=32, seed=s, weight_decay=wd))
+            norms.append(float(net[0].weight.norm()))
+        rows.append({"weight decay": wd, "train accuracy": np.mean([r["train"] for r in res]), "validation loss": np.mean([r["val_loss"] for r in res]),
+                     "test accuracy": np.mean([r["test"] for r in res]), "test sd": np.std([r["test"] for r in res], ddof=1),
+                     "selected epoch (median)": float(np.median([r["epoch"] for r in res])), "Frobenius norm of W1": np.mean(norms)})
+    df = pd.DataFrame(rows)
+    print(df.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+
+solution_14_7()
+
+# %% [markdown]
+# For (a), with weight decay $0$, $10^{-4}$, $10^{-3}$, $10^{-2}$ the test accuracies are $0.9785$, $0.9800$, $0.9763$, $0.9570$, the validation losses $0.0714$, $0.0682$, $0.0856$, $0.2351$, and the Frobenius norms of the first-layer weights $15.96$, $13.96$, $9.98$, $6.02$ (the initial norm is $\sqrt{4096/192}=4.62$). The training accuracy is $1$ for the first three values and $0.979$ for $10^{-2}$, which already underfits. For (b), the validation loss selects $10^{-4}$, with a test accuracy of $0.9800$ against $0.9785$ without weight decay: a difference of $0.7$ images out of $450$, smaller than the spread across the seeds ($0.002$ to $0.003$). Weight decay does not help measurably on this problem and this network; a value that is too large hurts. For (c), the term $\lambda\mathbf{w}$ added to the gradient is the gradient of the ridge penalty $\tfrac\lambda2\lVert\mathbf{w}\rVert^2$ of Chapter 6, on all the parameters, biases included. At a minimum the gradient of the data loss balances $\lambda\mathbf{w}$, so that a larger $\lambda$ gives a smaller $\mathbf{w}$, which is the monotone decrease of the norm in the table. Because the term enters the gradient that Adam rescales, it is not the penalty of SGD; Chapter 15 describes the decoupled version.
+
+# %% [markdown]
+# **Solution 14.8 — Activation functions.**
+
+# %%
+def solution_14_8(seeds=range(3)):
+    """The same network 64-64-10 with four activation functions."""
+    acts = {"ReLU": nn.ReLU, "tanh": nn.Tanh, "sigmoid": nn.Sigmoid, "GELU": nn.GELU}
+    rows = []
+    for name, A in acts.items():
+        res = run_seeds(lambda: nn.Sequential(nn.Linear(64, 64), A(), nn.Linear(64, 10)), "multiclass", data_d, epochs=100, lr=1e-3, batch_size=32, seeds=seeds)
+        rows.append({"activation": name, "train accuracy": np.mean([r["train"] for r in res]), "validation loss": np.mean([r["val_loss"] for r in res]),
+                     "test accuracy": np.mean([r["test"] for r in res]), "test sd": np.std([r["test"] for r in res], ddof=1),
+                     "selected epoch (median)": float(np.median([r["epoch"] for r in res])), "epoch-1 train loss": np.mean([r["hist"]["train"][0] for r in res])})
+    df = pd.DataFrame(rows)
+    print(df.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+
+solution_14_8()
+
+# %% [markdown]
+# For (a), the test accuracies of ReLU, tanh, sigmoid and GELU are $0.9785$, $0.9770$, $0.9719$ and $0.9748$, the validation losses $0.0714$, $0.0729$, $0.1176$ and $0.0723$, the selected epochs $98$, $98$, $100$ and $96$, and the training losses after the first epoch $2.086$, $1.996$, $2.246$ and $2.108$ (a network that predicts the ten classes with equal probability has $\ln10=2.303$). For (b), the three activations ReLU, tanh and GELU are within $0.0037$ of one another, which is $1.7$ test images and no more than the spread across the seeds ($0.0013$ to $0.0026$): no difference can be claimed. The sigmoid is different: its validation loss is $0.118$ against $0.07$, its training accuracy is only $0.991$ at its last epoch, and its test accuracy is $0.0066$ (three images) below that of the ReLU, about two and a half standard deviations of the seeds; with three seeds this is a weak but consistent sign. For (c), Section 14.2.2: the derivative of the sigmoid is at most $\tfrac14$ while that of the tanh reaches $1$, so the gradient that reaches the first layer is up to four times smaller, and its outputs are in $(0,1)$ with a mean near $\tfrac12$, not centered. The sigmoid network has not finished training after $100$ epochs; it is consistent with this explanation, which the experiment does not isolate.
+
+# %% [markdown]
+# **Solution 14.9 — Depth.**
+
+# %%
+def solution_14_9(depths=(1, 2, 3, 4), seeds=range(3)):
+    """Networks with 1 to 4 hidden layers of 64 ReLU units on Digits."""
+    def make(k):
+        layers, d = [], 64
+        for _ in range(k):
+            layers += [nn.Linear(d, 64), nn.ReLU()]; d = 64
+        return nn.Sequential(*layers, nn.Linear(d, 10))
+    rows = []
+    for k in depths:
+        res = run_seeds(lambda: make(k), "multiclass", data_d, epochs=100, lr=1e-3, batch_size=32, seeds=seeds)
+        rows.append({"hidden layers": k, "parameters": sum(p.numel() for p in make(k).parameters()), "train accuracy": np.mean([r["train"] for r in res]),
+                     "validation loss": np.mean([r["val_loss"] for r in res]), "test accuracy": np.mean([r["test"] for r in res]),
+                     "test sd": np.std([r["test"] for r in res], ddof=1), "selected epoch (median)": float(np.median([r["epoch"] for r in res]))})
+    df = pd.DataFrame(rows)
+    print(df.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+
+solution_14_9()
+
+# %% [markdown]
+# For (a), with $1$, $2$, $3$ and $4$ hidden layers the numbers of parameters are $4810$, $8970$, $13\,130$ and $17\,290$; the test accuracies $0.9785$, $0.9667$, $0.9615$, $0.9556$; the validation losses $0.0714$, $0.1064$, $0.1313$, $0.1405$; the training accuracies at the selected epoch $1.0000$, $0.9966$, $0.9957$, $0.9981$; and the selected epochs $98$, $35$, $33$, $36$. For (b), depth does not help here: the validation loss increases with every layer added, and the test accuracy drops by $1.2$ points (five images) from one to two layers and by about $0.5$ points for each of the next two, which is within the spread across seeds ($0.002$ to $0.008$). This is a negative result, and it is not a contradiction of Section 14.4: the digits are $8\times8$ images of $1077$ training examples, a problem a single hidden layer solves, and nothing in the architecture or in the training (no normalization, no regularization) helps the deeper networks. For (c), the deeper networks reach their smallest validation loss around epoch $35$ and never go below it later: they fit the training set faster and overfit earlier, the pattern of Figure 14.5c, which the one-hidden-layer network, still improving at epoch $98$, does not show on this budget.
+
+# %% [markdown]
+# **Solution 14.10 — The singular values of a first layer.**
+
+# %%
+def solution_14_10(seeds=range(5)):
+    """Singular values of the first-layer weight matrix of the network 64-64-10, at initialization and after training."""
+    def stats(W):
+        sv = np.linalg.svd(W, compute_uv=False)
+        energy = np.cumsum(sv ** 2) / np.sum(sv ** 2)
+        return {"largest": sv[0], "smallest": sv[-1], "condition number": sv[0] / sv[-1], "stable rank": np.sum(sv ** 2) / sv[0] ** 2,
+                "components for 90% of the energy": int(np.searchsorted(energy, 0.9) + 1)}
+    rows = []
+    for s in seeds:
+        torch.manual_seed(s)
+        net = mk_d()
+        w_init = net[0].weight.detach().numpy().copy()
+        fit(net, "multiclass", data_d, epochs=100, lr=1e-3, batch_size=32, seed=s)
+        w_end = net[0].weight.detach().numpy().copy()
+        for when, W in [("initialization", w_init), ("selected epoch", w_end)]:
+            rows.append({"seed": s, "weights": when, **stats(W), "Frobenius norm of the change": np.linalg.norm(w_end - w_init) if when != "initialization" else 0.0})
+    df = pd.DataFrame(rows)
+    print(df.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+    print(df.groupby("weights").mean(numeric_only=True).drop(columns="seed").to_string(float_format=lambda v: f"{v:.4g}"))
+
+
+solution_14_10()
+
+# %% [markdown]
+# For (a), averaged over the five seeds, at initialization and at the selected epoch: the largest singular value is $1.108$ and $7.046$; the smallest $0.0100$ and $0.0055$; the condition number $146.8$ and $3286$; the stable rank $17.3$ and $5.2$; and the number of components that carry $90\%$ of the squared Frobenius norm $33$ and $10.4$. The Frobenius norm of the change of the matrix is $14.9$ (between $14.6$ and $15.2$). For (b), the weights are uniform on $[-\tfrac18,\tfrac18]$ with variance $1/192$, so the Frobenius norm of the initial matrix is $\sqrt{4096/192}=4.62$; the table agrees, since the stable rank times $\sigma_1^2$ is $17.3\cdot1.108^2=21.2=4.60^2$. After training it is $\sqrt{5.17}\cdot7.046=16.0$, the value of the first row of Exercise 14.7: the matrix moved three times its initial norm away from the start. For (c), the largest singular value ($6.84$ to $7.30$ after training), the stable rank ($4.98$ to $5.41$) and the number of components ($10$ or $11$) are stable across the seeds; the smallest singular value ($0.0013$ to $0.0130$) and the condition number ($541$ to $5347$) are not, because they are determined by the weakest direction, which is noise (Section 13.2.4). Training turns a matrix whose energy is spread over $33$ directions into one dominated by about ten, which is the number of classes: an observation about this network, and not a theorem.

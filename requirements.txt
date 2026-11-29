@@ -3,7 +3,9 @@
 #
 # The lower bounds are indicative. The outputs of the book were produced with the exact
 # versions printed at the top of Chapter 1 (Section 1.1); older versions may work but are untested.
-# PyTorch is not needed yet: it is introduced in Part IV, with installation instructions.
+# PyTorch is used from Chapter 14 on (Part IV). On Linux the plain wheel includes the CUDA libraries;
+# the smaller CPU-only build is `pip install torch --index-url https://download.pytorch.org/whl/cpu`
+# (Section 14.7.1). The selector at pytorch.org gives the command for your system.
 
 # Scientific stack
 numpy>=2.0
@@ -12,6 +14,9 @@ pandas>=2.2
 matplotlib>=3.9
 seaborn>=0.13
 scikit-learn>=1.5
+
+# Deep learning (Part IV)
+torch>=2.0
 
 # Notebooks
 jupyterlab>=4

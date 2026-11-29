@@ -53,6 +53,9 @@ project:
       children:
         - file: chapters/ch12_clustering.ipynb
         - file: chapters/ch13_dimensionality_reduction.ipynb
+    - title: "Part IV — Deep Learning"
+      children:
+        - file: chapters/ch14_neural_network_fundamentals.ipynb
     - title: "Appendices"
       children:
         - file: appendices/appendix_c_solutions.ipynb
