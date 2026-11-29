@@ -223,6 +223,21 @@ In code, the data matrix is an array `X` of shape `(n, d)`, with one sample per 
 | $\omega_f(\delta)$ | Modulus of continuity $\sup_{|x-y|\le\delta}|f(x)-f(y)|$ (Theorem 14.3) |
 | $g^{\circ k}$ | The $k$-fold composition of the tent map $g$ (Proposition 14.5) |
 
+## Training deep networks (Chapter 15)
+
+| Symbol | Meaning |
+|---|---|
+| $\boldsymbol\Delta^{(l)}$ | Error signal of layer $l$: the gradient of the cost with respect to the pre-activations $\mathbf{Z}^{(l)}$ of the mini-batch, including the factor $1/m$; the recursion (15.1) and the gradients (15.2) (Theorem 15.1). Generalizes $\mathbf{D}_1,\mathbf{D}_2$ of Chapter 14 |
+| $\sigma_w^2,\ q_l$ | Variance of the weights of a layer and second moment of its pre-activations; for ReLU, $q_{l+1}=\tfrac12n_l\sigma_w^2\,q_l$ (15.5) (Proposition 15.3). (Not the sigmoid $\sigma$) |
+| $\mathbf{m}_t,\ \mathbf{v}_t,\ \beta_1,\ \beta_2,\ \varepsilon$ | Moving averages of the gradient and of its square in Adam, their decay rates ($0.9$, $0.999$) and the constant in the denominator ($10^{-8}$), (15.6). (Not the batch size $m$) |
+| $\eta_t$ | Learning rate at step $t$ of a schedule (Section 15.4.5) |
+| $\lambda$ | Weight-decay coefficient; coupled (added to the gradient) or decoupled (AdamW), Proposition 15.5 |
+| $p,\ \boldsymbol\xi$ | Dropout probability and the random mask with $\mathbb{P}(\xi_j=0)=p$ and the values $0$ and $1/(1-p)$, (15.7) (Proposition 15.6) |
+| $\mu_j,\ \sigma_j^2,\ \hat Z_{ij},\ \gamma_j,\ \beta_j$ | Batch mean and variance of a pre-activation, the normalized value and the learned scale and shift of batch normalization (15.8); $\hat G=\gamma G$ in (15.9). ($\beta_j$ is not the Adam constant $\beta_1$) |
+| $\mathbf{J}_k$ | Jacobian of the branch of the $k$-th residual block; the block has the Jacobian $\mathbf{I}+\mathbf{J}_k$ (15.10) (Proposition 15.9) |
+| $T$ | Temperature of the softmax in Exercise 15.9 (the number of steps in Section 15.4.5 is also written $T$) |
+| `DEVICE`, `CPU` | The device on which a model runs (`cuda`, `mps` or `cpu`) and the CPU (Section 15.1) |
+
 ## Probability
 
 | Symbol | Meaning |

@@ -4573,3 +4573,375 @@ solution_14_10()
 
 # %% [markdown]
 # For (a), averaged over the five seeds, at initialization and at the selected epoch: the largest singular value is $1.108$ and $7.046$; the smallest $0.0100$ and $0.0055$; the condition number $146.8$ and $3286$; the stable rank $17.3$ and $5.2$; and the number of components that carry $90\%$ of the squared Frobenius norm $33$ and $10.4$. The Frobenius norm of the change of the matrix is $14.9$ (between $14.6$ and $15.2$). For (b), the weights are uniform on $[-\tfrac18,\tfrac18]$ with variance $1/192$, so the Frobenius norm of the initial matrix is $\sqrt{4096/192}=4.62$; the table agrees, since the stable rank times $\sigma_1^2$ is $17.3\cdot1.108^2=21.2=4.60^2$. After training it is $\sqrt{5.17}\cdot7.046=16.0$, the value of the first row of Exercise 14.7: the matrix moved three times its initial norm away from the start. For (c), the largest singular value ($6.84$ to $7.30$ after training), the stable rank ($4.98$ to $5.41$) and the number of components ($10$ or $11$) are stable across the seeds; the smallest singular value ($0.0013$ to $0.0130$) and the condition number ($541$ to $5347$) are not, because they are determined by the weakest direction, which is noise (Section 13.2.4). Training turns a matrix whose energy is spread over $33$ directions into one dominated by about ten, which is the number of classes: an observation about this network, and not a theorem.
+
+# %% [markdown]
+# ## C.15 Chapter 15 — Training Deep Networks
+#
+# ### Manual exercises
+#
+# **Solution 15.1 — Backpropagation by hand.**
+#
+# (a) The pre-activations are $\mathbf{z}=\mathbf{W}_1\mathbf{x}+\mathbf{b}_1=(1\cdot1-1\cdot2+0,\ 0.5\cdot1+1\cdot2-1)=(-1,\ 1.5)$, the activations $\mathbf{a}=\mathrm{ReLU}(\mathbf{z})=(0,\ 1.5)$, the output $\hat y=\mathbf{w}_2^\top\mathbf{a}+b_2=2\cdot0-1\cdot1.5+0.5=-1$, and the loss $\tfrac12(\hat y-y)^2=\tfrac12(-2)^2=2$.
+#
+# (b) The error at the output is $\delta_2=\hat y-y=-2$. Then $\nabla_{\mathbf{w}_2}=\delta_2\,\mathbf{a}=(0,\,-3)$ and $\nabla_{b_2}=-2$. The error of the hidden layer is $\boldsymbol\delta_1=(\mathbf{w}_2\,\delta_2)\odot\mathbb{1}[\mathbf{z}>0]=(2\cdot(-2)\cdot0,\ (-1)\cdot(-2)\cdot1)=(0,\ 2)$, so that $\nabla_{\mathbf{W}_1}=\boldsymbol\delta_1\mathbf{x}^\top=\begin{pmatrix}0&0\\2&4\end{pmatrix}$ and $\nabla_{\mathbf{b}_1}=(0,\,2)$. A central difference on the entry $(2,2)$ of $\mathbf{W}_1$ gives $4.0000000002$.
+#
+# (c) The step with the rate $0.1$ gives $\mathbf{W}_1=\begin{pmatrix}1&-1\\0.3&0.6\end{pmatrix}$, $\mathbf{b}_1=(0,-1.2)$, $\mathbf{w}_2=(2,-0.7)$, $b_2=0.7$. Then $\mathbf{z}=(-1,\ 0.3+1.2-1.2)=(-1,\ 0.3)$, $\mathbf{a}=(0,\ 0.3)$, $\hat y=-0.7\cdot0.3+0.7=0.49$ and the loss is $\tfrac12(0.49-1)^2=0.13005$: from $2$ to $0.13$ in one step.
+#
+# (d) The first hidden unit has $z_1=-1<0$, so that its ReLU has slope $0$ and $\delta_{1,1}=0$: neither its input weights nor its bias change. A unit that is inactive on **every** training example receives a zero gradient from every example and never changes: it is dead, and it stays dead for as long as the layers below do not move its pre-activation back above zero (Worked example 14.1).
+#
+# **Solution 15.2 — The variance of a leaky ReLU network.**
+#
+# (a) Split the expectation at $0$: $\mathbb{E}\,\varphi(z)^2=\mathbb{E}[z^2\mathbb{I}\{z>0\}]+a^2\mathbb{E}[z^2\mathbb{I}\{z\le0\}]$, and by the symmetry about $0$ each term is half of $q$, so that $\mathbb{E}\,\varphi(z)^2=\tfrac{1+a^2}2q$. A simulation with $2\times10^6$ Gaussian values gives $0.5006$, $0.5007$, $0.5206$ and $2.996$ for $a=0,\ 0.01,\ 0.2,\ \sqrt5$, against $0.5$, $0.5$, $0.52$ and $3.0$ from the formula with $q=1$.
+#
+# (b) By Proposition 15.3 the second moment of the pre-activations of the next layer is $q'=n_\mathrm{in}\sigma_w^2\,\mathbb{E}\varphi(z)^2=n_\mathrm{in}\sigma_w^2\frac{1+a^2}2\,q$. It is constant if $\sigma_w^2=\dfrac{2}{(1+a^2)\,n_\mathrm{in}}$; for $a=0$ this is the He variance $2/n_\mathrm{in}$ and for $a=1$ (a linear network) it is $1/n_\mathrm{in}$.
+#
+# (c) The variance of a uniform variable on $[-b,b]$ is $b^2/3$, so that the default weights have the variance $\frac1{3n_\mathrm{in}}$. Setting $\frac2{(1+a^2)n_\mathrm{in}}=\frac1{3n_\mathrm{in}}$ gives $1+a^2=6$, $a=\sqrt5$: the default is the He initialization written for a leaky ReLU of slope $\sqrt5$, which is what `kaiming_uniform_(w, a=math.sqrt(5))` does inside `nn.Linear`. With $a=0$ (a plain ReLU) the factor per layer is $n_\mathrm{in}\sigma_w^2\frac{1}{2}=\tfrac1{3}\cdot\tfrac12=\tfrac16$, the value measured in Section 15.3.3 ($7.4\times10^{-4}$ against $(1/6)^4=7.7\times10^{-4}$ at the fifth layer).
+#
+# (d) The backward signal is $\boldsymbol\delta_l=(\mathbf{W}^\top\boldsymbol\delta_{l+1})\odot\varphi'(\mathbf{z}_l)$ with $\varphi'\in\{1,a\}$, each with probability $\tfrac12$, so that, with the same independence assumption between $\varphi'(\mathbf{z}_l)$ and the signal, $\mathbb{E}\varphi'^2=\frac{1+a^2}2$, and the sum in $\mathbf{W}^\top\boldsymbol\delta$ runs over the $n_\mathrm{out}$ outputs: the factor is $n_\mathrm{out}\sigma_w^2\frac{1+a^2}2$, the same with $n_\mathrm{out}$ in place of $n_\mathrm{in}$. The two coincide when the layer is square; the Glorot compromise uses $n_\mathrm{in}+n_\mathrm{out}$ when it is not.
+#
+# **Solution 15.3 — Two forms of momentum.**
+#
+# (a) Define $\mathbf{v}_t=-\eta\mathbf{u}_t$. Then $\mathbf{v}_t=-\eta(\mu\mathbf{u}_{t-1}+\mathbf{g}_t)=\mu\mathbf{v}_{t-1}-\eta\mathbf{g}_t$ and $\theta_t=\theta_{t-1}-\eta\mathbf{u}_t=\theta_{t-1}+\mathbf{v}_t$: the heavy ball with $\beta=\mu$. With a constant $\eta$ the two forms produce the same $\theta_t$ (the largest difference over $100$ steps on the quadratic of (c) is $3\times10^{-18}$).
+#
+# (b) With a rate $\eta_t$ that varies, the PyTorch form stores the velocity $\mathbf{u}$ in units of *gradients* and multiplies the whole of it by the current rate, $\theta_t=\theta_{t-1}-\eta_t\mathbf{u}_t$, while the Chapter 7 form stores it in units of *displacement*. Let the rate drop from $\eta$ to $\eta'$ at step $T$, and let $\mathbf{v}_T=-\eta\mathbf{u}_T$ be the velocity of the second form (the two agree up to $T$). The step of the heavy ball at $T+1$ is $\beta\mathbf{v}_T-\eta'\mathbf{g}=-\eta\mu\mathbf{u}_T-\eta'\mathbf{g}$, and the step of the PyTorch form is $-\eta'(\mu\mathbf{u}_T+\mathbf{g})=-\eta'\mu\mathbf{u}_T-\eta'\mathbf{g}$. They differ in the term of the accumulated velocity, and the ratio of this term is $\eta'/\eta$: the PyTorch form rescales the whole history at once (for $\eta'=\eta/10$ its velocity term is divided by $10$ and it brakes immediately), the heavy ball keeps the velocity it has accumulated and loses it only over the next $\approx1/(1-\mu)=10$ steps, as the new small gradients replace it.
+#
+# (c) On the quadratic $\tfrac12\theta^\top\mathrm{diag}(1,10)\theta$ from $(1,1)$ with $\mu=0.9$, after $50$ steps at $0.02$ and $50$ at $0.002$ the PyTorch form is at $(0.0259,\,-0.0016)$ and the Chapter 7 form at $(0.0050,\,0.0046)$; the largest coordinate difference is $0.021$. Neither is better: the second is closer to the minimum in the slow coordinate and the first in the fast one. The point is that the two forms are different algorithms as soon as the rate is scheduled, and that a recipe tuned with one cannot be copied to the other.
+#
+# **Solution 15.4 — Adam and the scale of the loss.**
+#
+# (a) Replace $\mathbf{g}$ by $c\mathbf{g}$: the averages become $c\mathbf{m}$ and $c^2\mathbf{v}$, and the update $\eta\,\hat{\mathbf{m}}/(\sqrt{\hat{\mathbf{v}}}+\varepsilon)$ becomes $\eta\,c\hat{\mathbf{m}}/(c\sqrt{\hat{\mathbf{v}}}+\varepsilon)$, which is the same for $\varepsilon=0$ and differs from it only when $c\sqrt{\hat{\mathbf{v}}}$ is comparable to $\varepsilon$. The update of SGD is $-\eta\,c\,\mathbf{g}$, multiplied by $c$. This is why the learning rate of Adam does not need to be rescaled when the loss is averaged instead of summed over the batch, and why that of SGD does.
+#
+# (b) In the stationary regime $\hat m\approx\mathbb{E}\,g=m$ and $\hat v\approx\mathbb{E}\,g^2=m^2+s^2$, so that the step is $\eta\,m/\sqrt{m^2+s^2}$: the signal-to-noise ratio of the gradient, in $[-1,1]$. For $(m,s)=(1,0)$ it is $1$; for $(1,1)$ it is $0.707$; for $(1,10)$, $0.0995$; for $(0.1,1)$, $0.0995$. A simulation of $38{,}000$ steps after a burn-in gives the mean steps $1.000$, $0.706$, $0.093$ and $0.104$ (in units of $\eta$): the formula is right to within the sampling error of the mean.
+#
+# (c) Near a minimum $m\to0$ while the noise $s$ of the mini-batch gradient stays: the *mean* step $\eta\,m/s$ vanishes, as it should, but the individual steps do not. The momentum average $\hat m$ of about ten noisy gradients has the standard deviation $s\sqrt{(1-\beta_1)/(1+\beta_1)}=0.23\,s$, so that each step is a random move of root mean square $\approx0.23\,\eta$ whatever the size of $s$ (a simulation with $m=0$ gives $0.226$ for $s=1$ and $0.224$ for $s=10$). Adam therefore fluctuates around the minimum at a distance proportional to $\eta$, which is the reason for decreasing the learning rate at the end of the training (Section 15.4.5).
+#
+# **Solution 15.5 — Dropout on one feature.**
+#
+# (a) By (15.7) summed over the examples, the expected loss over the masks is $\mathcal{L}(w)=\sum_i(y_i-wx_i)^2+\frac p{1-p}\,w^2\sum_ix_i^2$. Setting the derivative to zero, $-\sum_ix_iy_i+w\sum_ix_i^2+\frac p{1-p}w\sum_ix_i^2=0$, so that $w=\dfrac{\sum_ix_iy_i}{\sum_ix_i^2}\cdot(1-p)$: the least-squares coefficient multiplied by $1-p$.
+#
+# (b) Here $\sum x_iy_i=1.1+3.8+9.6=14.5$ and $\sum x_i^2=14$, so that the least-squares coefficient is $14.5/14=1.0357$ and the dropout solution for $p=0.5$ is $0.5179$ (a grid search on the loss gives $0.51786$).
+#
+# (c) The loss is that of a ridge regression, $\sum_i(y_i-wx_i)^2+\lambda w^2$, with $\lambda=\frac p{1-p}\sum_ix_i^2=14$ for $p=0.5$; the ridge solution $\sum x_iy_i/(\sum x_i^2+\lambda)=14.5/28=0.5179$ is the same number. With several features $\lambda_j=\frac p{1-p}\sum_ix_{ij}^2$ is different for each coefficient: a ridge penalty on the coefficients of the columns scaled to the same norm, $w_j^2\sum_ix_{ij}^2=(w_j\|\mathbf{x}_{\cdot j}\|)^2$.
+#
+# (d) The factor $1/(1-p)$ makes $\mathbb{E}[\hat y]=wx$ during the training, so that the network used at test time, with no mask and no factor, has the same expected output. If it is omitted in training (the "non-inverted" form), the expected output during training is $(1-p)wx$ and the weights must be multiplied by $1-p$ at test time.
+#
+# **Solution 15.6 — Batch normalization on a batch of two.**
+#
+# (a) With $\mu=(Z_1+Z_2)/2$ and $\sigma^2=\big((Z_1-Z_2)/2\big)^2$, $\hat Z_1=\dfrac{Z_1-\mu}{\sigma}=\dfrac{(Z_1-Z_2)/2}{|Z_1-Z_2|/2}=\mathrm{sign}(Z_1-Z_2)$ and $\hat Z_2=-\hat Z_1$. The outputs $(\gamma\hat Z_i+\beta)$ are $\beta\pm\gamma$, whatever the pre-activations: only their order is kept. A numerical check gives $(-1,\,1)$ for $Z=(0.3,\,1.7)$ and for $Z=(0.3,\,5.0)$, and $(1,\,-1)$ for $(3.0,\,2.9)$.
+#
+# (b) The output does not depend on the values of $Z_1,Z_2$ except through the sign of their difference, so that the gradient with respect to them is zero everywhere that $Z_1\ne Z_2$. By (15.9) with $\hat Z=(1,-1)$ (the case $Z_1>Z_2$) and $\hat G=\gamma G$ the gradient with respect to $Z_1$ is $\frac1\sigma\Big(\hat G_1-\frac{\hat G_1+\hat G_2}2-\hat Z_1\frac{\hat G_1-\hat G_2}2\Big)=\frac1\sigma\Big(\frac{\hat G_1-\hat G_2}2-\frac{\hat G_1-\hat G_2}2\Big)=0$, and in the same way for $Z_2$. The layers below the normalization receive no gradient through it.
+#
+# (c) Take $\varepsilon=0$ and write $c=\frac1m\sum_k\hat G_k\hat Z_k$. Summing (15.9) over the batch gives $\frac1\sigma\big(\sum_i\hat G_i-m\cdot\frac1m\sum_k\hat G_k-c\sum_i\hat Z_i\big)=0$, because $\sum_i\hat Z_i=0$. Multiplying by $\hat Z_i$ and summing gives $\frac1\sigma\big(mc-0-c\sum_i\hat Z_i^2\big)=\frac1\sigma(mc-mc)=0$, because $\sum_i\hat Z_i^2=m$. So the gradient with respect to the column is orthogonal to $\mathbf{1}$ and to $\hat Z$, two independent vectors for $m\ge3$, and lives in a space of dimension $m-2$; the Jacobian of the normalization has rank $m-2$ (a numerical check gives singular values below $10^{-10}$ for $m=2$ and rank $1$, $2$, $6$ for $m=3$, $4$, $8$). A batch of $2$ gives no gradient, a batch of $3$ one direction and a batch of $4$ two directions, and the statistics $\mu$ and $\sigma$ estimated from so few examples are very noisy: the normalization is meant for batches of tens of examples, which is what Exercise 15.10 measures. For $\varepsilon>0$ the orthogonality to $\hat Z$ holds up to the factor $\varepsilon/(\sigma^2+\varepsilon)$.
+#
+# ### Python exercises
+#
+# The Python solutions share the setup below: the imports and the device of Section 15.1, the Digits split of Chapter 15 and the helpers `tt`, `make_mlp`, `evaluate`, `fit`, `ece`, `run_seeds` and `summarize` of Section 15.4.6, repeated so that this appendix runs on its own (they replace the helpers of C.14, which are no longer needed). The same protocol is used throughout: the epoch with the smallest validation loss is kept, the test set is evaluated once per model, the networks are trained on the CPU, and the numbers are means over the seeds.
+
+# %%
+import copy
+import platform
+import sys
+import time
+import warnings
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.special import expit, logsumexp
+from sklearn.datasets import load_diabetes, load_digits
+from sklearn.model_selection import train_test_split
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+SEED = 42
+BLUE, ORANGE, GREEN = "#0072B2", "#E69F00", "#009E73"
+VERMILION, SKY, PURPLE = "#D55E00", "#56B4E9", "#CC79A7"
+plt.rcParams.update({"figure.dpi": 110, "figure.figsize": (6.4, 4.0), "axes.spines.top": False, "axes.spines.right": False,
+                     "axes.grid": True, "grid.alpha": 0.25, "font.size": 11, "axes.titlesize": 12, "axes.labelsize": 11})
+warnings.filterwarnings("ignore", category=UserWarning)
+
+# The device on which a model can run: an NVIDIA GPU, an Apple GPU, or the CPU (always available).
+if torch.cuda.is_available():
+    DEVICE = torch.device("cuda")
+elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+    DEVICE = torch.device("mps")
+else:
+    DEVICE = torch.device("cpu")
+CPU = torch.device("cpu")          # the numerical experiments of this chapter run here, so that they can be reproduced on any machine
+
+print(f"Python {platform.python_version()}, NumPy {np.__version__}, PyTorch {torch.__version__}")
+print("device available for the GPU section:", DEVICE, "|", torch.cuda.get_device_name(0) if DEVICE.type == "cuda" else "no GPU used")
+_ = torch.manual_seed(SEED)
+
+# %%
+dg = load_digits()
+Xd_trf, Xd_te, yd_trf, yd_te = train_test_split(dg.data / 16, dg.target, test_size=0.25, random_state=SEED, stratify=dg.target)
+Xd_tr, Xd_va, yd_tr, yd_va = train_test_split(Xd_trf, yd_trf, test_size=0.2, random_state=SEED, stratify=yd_trf)
+print(pd.DataFrame({"Digits": [len(Xd_tr), len(Xd_va), len(Xd_te), Xd_tr.shape[1]]}, index=["train", "validation", "test", "features"]).T.to_string())
+
+# %%
+def tt(X, y=None, device=CPU):
+    Xt = torch.tensor(np.asarray(X), dtype=torch.float32, device=device)
+    return Xt if y is None else (Xt, torch.tensor(np.asarray(y), dtype=torch.long, device=device))
+
+
+DATA = {"train": tt(Xd_tr, yd_tr), "val": tt(Xd_va, yd_va), "test": tt(Xd_te, yd_te)}
+
+
+def make_mlp(sizes, act="relu", init="default", dropout=0.0, norm=None, residual=False, residual_scale=1.0, seed=0):
+    """MLP of Linear layers with the given hidden widths. init: 'default' (PyTorch), 'he' or 'glorot'. norm: None, 'batch' or 'layer'.
+    residual=True makes every hidden block of equal width a skip connection x + f(x) (pre-activation order: norm, activation, dropout, linear);
+    residual_scale multiplies the initial weights of the linear map of every residual branch."""
+    torch.manual_seed(seed)
+    A = {"relu": nn.ReLU, "tanh": nn.Tanh, "sigmoid": nn.Sigmoid}[act]
+    Norm = {None: None, "batch": nn.BatchNorm1d, "layer": nn.LayerNorm}[norm]
+
+    class Block(nn.Module):
+        def __init__(s, n_in, n_out):
+            super().__init__()
+            s.skip = residual and n_in == n_out
+            s.norm = Norm(n_out) if Norm is not None else nn.Identity()   # n_in == n_out for a skip block, and the norm follows the linear map otherwise
+            s.lin, s.act, s.drop = nn.Linear(n_in, n_out), A(), nn.Dropout(dropout)
+
+        def forward(s, x):
+            h = s.lin(s.drop(s.act(s.norm(x)))) if s.skip else s.drop(s.act(s.norm(s.lin(x))))
+            return x + h if s.skip else h
+
+    layers, n_prev = [], sizes[0]
+    for n in sizes[1:-1]:
+        layers.append(Block(n_prev, n)); n_prev = n
+    layers.append(nn.Linear(n_prev, sizes[-1]))
+    net = nn.Sequential(*layers)
+    for m in net.modules():
+        if isinstance(m, nn.Linear) and init != "default":
+            (nn.init.kaiming_normal_(m.weight, nonlinearity="relu") if init == "he" else nn.init.xavier_normal_(m.weight))
+            nn.init.zeros_(m.bias)
+    for m in net.modules():
+        if getattr(m, "skip", False):
+            with torch.no_grad():
+                m.lin.weight.mul_(residual_scale)
+    return net
+
+
+@torch.no_grad()
+def evaluate(model, X, y, bs=2048):
+    model.eval()
+    logits = torch.cat([model(X[i:i + bs]) for i in range(0, len(X), bs)])
+    return F.cross_entropy(logits, y).item(), (logits.argmax(1) == y).float().mean().item()
+
+
+def fit(model, opt, epochs=60, batch=32, seed=0, device=CPU, data=None, sched=None, clip=None, l1=0.0, labels=None, keep_best=True):
+    """Train for `epochs` epochs. Returns a dict with the curves, the epoch of the smallest validation loss and, for that epoch, the validation and test accuracy.
+    `sched(opt, step)` sets the learning rate before each step; `clip` is a maximum gradient norm; `l1` an l1 penalty on the weight matrices; `labels` replaces the training labels."""
+    data = data or DATA
+    model.to(device)
+    Xtr, ytr = data["train"][0].to(device), (data["train"][1] if labels is None else labels).to(device)
+    Xva, yva, Xte, yte = (t.to(device) for t in (*data["val"], *data["test"]))
+    g = torch.Generator().manual_seed(seed)
+    hist = {k: [] for k in ("train_loss", "val_loss", "val_acc", "train_acc", "grad_norm")}
+    best, best_state, step = (np.inf, -1), None, 0
+    for ep in range(epochs):
+        model.train()
+        perm = torch.randperm(len(Xtr), generator=g).to(device)
+        tot, gn, seen, nb = 0.0, 0.0, 0, 0
+        for i in range(0, len(perm), batch):
+            idx = perm[i:i + batch]
+            if len(idx) < 2:                  # a last batch of one example would make a batch-normalization layer fail
+                continue
+            if sched is not None:
+                sched(opt, step)
+            ce = F.cross_entropy(model(Xtr[idx]), ytr[idx])
+            loss = ce + l1 * sum(p.abs().sum() for n, p in model.named_parameters() if p.dim() == 2) if l1 > 0 else ce
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            gnorm = torch.nn.utils.clip_grad_norm_(model.parameters(), clip if clip else float("inf")).item()
+            opt.step()
+            tot += ce.item() * len(idx); gn += gnorm; step += 1; seen += len(idx); nb += 1
+        hist["train_loss"].append(tot / seen); hist["grad_norm"].append(gn / nb)
+        vl, va = evaluate(model, Xva, yva)
+        hist["val_loss"].append(vl); hist["val_acc"].append(va)
+        hist["train_acc"].append(evaluate(model, Xtr, ytr)[1])
+        if vl < best[0]:
+            best = (vl, ep)
+            if keep_best:
+                best_state = copy.deepcopy(model.state_dict())
+        if not np.isfinite(tot):
+            break
+    if keep_best and best_state is not None:
+        model.load_state_dict(best_state)
+    tl, ta = evaluate(model, Xte, yte)
+    return {"hist": hist, "best_epoch": best[1] + 1, "val_loss": best[0], "val_acc": hist["val_acc"][best[1]], "test_acc": ta, "test_loss": tl,
+            "final_train_loss": hist["train_loss"][-1], "final_train_acc": hist["train_acc"][-1], "final_val_acc": hist["val_acc"][-1]}
+
+
+@torch.no_grad()
+def ece(model, X, y, bins=10):
+    """Expected calibration error: weighted mean over confidence bins of |accuracy - mean confidence|."""
+    model.eval()
+    pr = F.softmax(model(X), dim=1)
+    conf, pred = pr.max(1)
+    ok = (pred == y).float()
+    edges, tot = torch.linspace(0, 1, bins + 1), 0.0
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        sel = (conf > lo) & (conf <= hi)
+        if sel.any():
+            tot += sel.float().mean().item() * abs(ok[sel].mean().item() - conf[sel].mean().item())
+    return tot
+
+
+def run_seeds(build, seeds=(0, 1, 2, 3, 4), **kw):
+    """build(seed) -> (model, optimizer); returns the list of results of fit() over seeds."""
+    out = []
+    for s in seeds:
+        model, opt = build(s)
+        out.append(fit(model, opt, seed=s, **kw))
+    return out
+
+
+def summarize(res, keys=("val_acc", "test_acc", "best_epoch", "final_train_loss")):
+    return {k: (np.mean([r[k] for r in res]), np.std([r[k] for r in res])) for k in keys}
+
+# %% [markdown]
+# **Solution 15.7 — The initialization of a 20-layer network.**
+
+# %%
+def solution_15_7():
+    """Initialization of a 20-layer network of width 64 on Digits: initial loss, gradient ratio and accuracy after 30 epochs."""
+    rows = []
+    for act in ("relu", "tanh"):
+        for init in ("default", "he", "glorot"):
+            m0 = make_mlp([64] + [64] * 20 + [10], act=act, init=init, seed=0)
+            m0.train()
+            loss0 = F.cross_entropy(m0(DATA["train"][0]), DATA["train"][1])
+            m0.zero_grad(); loss0.backward()
+            gn = [b.lin.weight.grad.norm().item() for b in m0 if hasattr(b, "lin")]
+            res = run_seeds(lambda s: (lambda m: (m, torch.optim.Adam(m.parameters(), lr=1e-3)))(make_mlp([64] + [64] * 20 + [10], act=act, init=init, seed=s)), seeds=(0, 1, 2), epochs=30)
+            rows.append({"activation": act, "initialization": init, "initial loss": loss0.item(), "gradient norm, first / last layer": gn[0] / gn[-1],
+                         "validation loss": np.mean([r["val_loss"] for r in res]), "test accuracy": np.mean([r["test_acc"] for r in res]), "sd": np.std([r["test_acc"] for r in res])})
+    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+
+solution_15_7()
+
+# %% [markdown]
+# For (a), the ReLU network with the default initialization has an initial loss of $2.304$ and a ratio of the gradient norms of the first and the last matrix of $2.3\times10^{-6}$; the tanh network $2.305$ and $7.5\times10^{-4}$. With He and with Glorot the ratios are $1.1$ to $1.8$ for ReLU and $1.1$ to $1.4$ for tanh: the gradients reach the first layer. The initial loss is $2.303$ (that of an output of zero) for ReLU with Glorot and $3.04$ for ReLU with He, above $\ln10$ because the logits are not small.
+#
+# For (b), the two default networks **do not train** in $30$ epochs: the validation loss stays at $2.303$ (the ReLU network, a test accuracy of $0.1015$, chance) or falls only to $2.037$ (tanh, $0.184$). With He the ReLU network has a validation loss of $0.197$ and a test accuracy of $0.944\pm0.015$ and the tanh network $0.155$ and $0.958\pm0.005$ (He with $2/n$). Glorot gives $0.941\pm0.006$ for tanh with the same validation loss ($0.154$) and $0.899\pm0.022$ for ReLU, with a validation loss of $0.498$.
+#
+# For (c), the recursions of Section 15.3.2 predict that the signal of the default networks is tiny after $20$ layers: the factor $\tfrac16$ per layer for ReLU leaves $6^{-20}\approx3\times10^{-16}$ of the second moment, and $\tfrac13$ per layer for tanh in its linear range $3^{-20}\approx3\times10^{-10}$; and they predict that Glorot (the variance $1/n$ for equal widths) keeps the tanh signal and that it is *not* the right variance for ReLU, which needs $2/n$. The measurements agree in direction: the gradient ratios are $1.1$ to $1.4$ for tanh with He or Glorot and $1.1$ to $1.8$ for ReLU with them, while they are $7.5\times10^{-4}$ (tanh) and $2.3\times10^{-6}$ (ReLU) with the default. For ReLU with Glorot the factor is $\tfrac12$ per layer, so that the logits at the output are of the order of $2^{-10}\approx10^{-3}$ and the initial loss is $2.303$ (the loss of an output of zero); the network trains, but it ends $4.5$ points of test accuracy below the one with He ($0.899$ against $0.944$). We did not isolate the reason for this gap. What the recursions do not predict is the difference between the two initializations that both keep the signal: for tanh, He and Glorot have the same validation loss ($0.1546$ and $0.1544$) and test accuracies that differ by $1.7$ points ($0.958$ and $0.941$, about eight images of $450$, three times the standard deviation across seeds). The recursion is a statement about the signal at initialization and not about what the network learns afterwards.
+#
+# **Solution 15.8 — Learning-rate schedules.**
+
+# %%
+def schedule(kind, T, lr0=1.0, warmup=0, lr_min=0.0):
+    t = np.arange(T)
+    if kind == "constant":
+        lr = np.full(T, lr0)
+    elif kind == "step":
+        lr = lr0 * 0.1 ** (t // (T // 3))
+    elif kind == "cosine":
+        lr = lr_min + 0.5 * (lr0 - lr_min) * (1 + np.cos(np.pi * t / T))
+    if warmup:
+        lr = lr * np.minimum(1.0, (t + 1) / warmup)
+    return lr
+
+
+def make_sched(kind, epochs, lr0, warmup_epochs=0, steps_per_epoch=34):
+    T = epochs * steps_per_epoch
+    table = schedule(kind, T, lr0=lr0, warmup=warmup_epochs * steps_per_epoch)
+    def sched(opt, step):
+        for g in opt.param_groups:
+            g["lr"] = float(table[min(step, T - 1)])
+    return sched
+
+
+def solution_15_8():
+    """Learning-rate schedules for AdamW on the 64-256-256-10 network, two peak learning rates, five seeds."""
+    rows = []
+    for lr0 in (1e-3, 1e-2):
+        for name, kind, wu in [("constant", "constant", 0), ("step", "step", 0), ("cosine", "cosine", 0), ("warm-up 5 epochs + cosine", "cosine", 5)]:
+            res = []
+            for s in range(5):
+                m = make_mlp([64, 256, 256, 10], init="he", seed=s)
+                res.append(fit(m, torch.optim.AdamW(m.parameters(), lr=lr0, weight_decay=0.01), epochs=60, seed=s, sched=make_sched(kind, 60, lr0, wu)))
+            rows.append({"peak lr": lr0, "schedule": name, "validation loss": np.mean([r["val_loss"] for r in res]), "selected epoch": np.mean([r["best_epoch"] for r in res]),
+                         "last-epoch validation loss": np.mean([r["hist"]["val_loss"][-1] for r in res]), "test accuracy": np.mean([r["test_acc"] for r in res]), "sd": np.std([r["test_acc"] for r in res])})
+    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+
+solution_15_8()
+
+# %% [markdown]
+# For (a) and (b), the schedule matters for the peak rate $10^{-2}$ and hardly for $10^{-3}$. At $10^{-3}$ the four schedules have validation losses between $0.0585$ and $0.0597$ and test accuracies between $0.9818$ and $0.9827$ (standard deviations of $0.0017$ to $0.0022$): they cannot be told apart. At $10^{-2}$ the constant rate has a validation loss of $0.0712$ and a selected epoch of $52$ (mean over the seeds); the **cosine** lowers the validation loss to $0.0601$ (test accuracy $0.9836$), and the **step decay** raises it to $0.0780$ with a test accuracy of $0.976\pm0.007$ and a selected epoch of $13$, that is before the first drop of the rate (at epoch $20$ for $60$ epochs). The cosine at $10^{-2}$ reaches the validation loss of the runs at $10^{-3}$ ($0.0601$ against $0.0585$ to $0.0597$) and not less: the schedule brings a large rate back to the level of a small one. The constant rate at $10^{-2}$ has the highest test accuracy of the table ($0.9844$) with a validation loss that is $0.012$ higher, so that the two criteria do not rank the schedules in the same way.
+#
+# For (c), the warm-up gives $0.0585$ at $10^{-3}$ (the lowest value of the table, $0.0007$ below the constant rate, a difference that the seeds do not let us call real: the test accuracies differ by $0.001$, with a standard deviation of $0.002$) and, at $10^{-2}$, $0.0660$ and a test accuracy of $0.977\pm0.009$, worse than the cosine without warm-up ($0.0601$ and $0.9836\pm0.003$). On this network, with this short training and AdamW, the warm-up did not help.
+#
+# **Solution 15.9 — Temperature scaling.**
+
+# %%
+@torch.no_grad()
+def logits_of(model, X):
+    model.eval()
+    return model(X)
+
+
+def ece_logits(logits, y, bins=10):
+    pr = F.softmax(logits, dim=1)
+    conf, pred = pr.max(1)
+    ok = (pred == y).float()
+    edges, tot = torch.linspace(0, 1, bins + 1), 0.0
+    for lo, hi in zip(edges[:-1], edges[1:]):
+        sel = (conf > lo) & (conf <= hi)
+        if sel.any():
+            tot += sel.float().mean().item() * abs(ok[sel].mean().item() - conf[sel].mean().item())
+    return tot
+
+
+def solution_15_9():
+    """Temperature scaling of an unregularized network trained for 120 epochs (last epoch kept: no early stopping)."""
+    rows = []
+    for s in range(5):
+        m = make_mlp([64, 256, 256, 10], init="he", seed=s)
+        fit(m, torch.optim.Adam(m.parameters(), lr=1e-3), epochs=120, seed=s, keep_best=False)
+        zv, zt = logits_of(m, DATA["val"][0]), logits_of(m, DATA["test"][0])
+        grid = np.exp(np.linspace(np.log(0.3), np.log(20), 400))
+        T = grid[int(np.argmin([F.cross_entropy(zv / t, DATA["val"][1]).item() for t in grid]))]
+        rows.append({"seed": s, "T": T, "test accuracy before": (zt.argmax(1) == DATA["test"][1]).float().mean().item(), "after": ((zt / T).argmax(1) == DATA["test"][1]).float().mean().item(),
+                     "test NLL before": F.cross_entropy(zt, DATA["test"][1]).item(), "NLL after": F.cross_entropy(zt / T, DATA["test"][1]).item(),
+                     "ECE before": ece_logits(zt, DATA["test"][1]), "ECE after": ece_logits(zt / T, DATA["test"][1])})
+    df = pd.DataFrame(rows)
+    print(df.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+    print("mean:", {c: round(float(df[c].mean()), 4) for c in df.columns if c != "seed"})
+
+
+solution_15_9()
+
+# %% [markdown]
+# For (a) and (b), the optimal temperature is $T=1.71$ on average ($1.57$ to $1.85$ across the five seeds): all of them are above $1$. The test accuracy is unchanged ($0.9831$ before and after, and identical seed by seed); the test cross-entropy falls from $0.0791$ to $0.0638$ and the ECE from $0.0120$ to $0.0084$, with a decrease in every one of the five seeds ($0.0119\to0.0096$, $0.0134\to0.0124$, $0.0114\to0.0090$, $0.0121\to0.0043$, $0.0109\to0.0068$).
+#
+# For (c), dividing the logits by a positive $T$ does not change their order, so that the predicted class, and the accuracy, are unchanged; only the confidence changes. $T>1$ flattens the probabilities, so that the network trained for $120$ epochs without regularization and used at its **last** epoch is *overconfident*, as Guo et al. (2017) reported for modern networks. The usual explanation is that, once the training examples are fitted, the loss keeps decreasing by increasing the norm of the logits; we did not test it here. The scaling has one parameter, is fitted on the validation set and needs no retraining. The networks of Section 15.5.2, which keep the epoch of the smallest validation loss, had an ECE of $0.008$ to $0.015$, of the same size as the value here after the scaling ($0.0084$), so that the choice of the epoch also acts on the calibration, in the same direction.
+#
+# **Solution 15.10 — Batch size and normalization.**
+
+# %%
+def solution_15_10():
+    """Batch size and normalization: a plain 8-layer network of width 64, with no normalization, batch norm and layer norm."""
+    rows = []
+    for norm in (None, "batch", "layer"):
+        for bs in (4, 16, 32, 128):
+            res = run_seeds(lambda s: (lambda m: (m, torch.optim.Adam(m.parameters(), lr=1e-3)))(make_mlp([64] + [64] * 8 + [10], init="he", norm=norm, seed=s)), seeds=(0, 1, 2), epochs=40, batch=bs)
+            rows.append({"normalization": norm or "none", "batch size": bs, "validation loss": np.mean([r["val_loss"] for r in res]), "selected epoch": np.mean([r["best_epoch"] for r in res]),
+                         "test accuracy": np.mean([r["test_acc"] for r in res]), "sd": np.std([r["test_acc"] for r in res])})
+    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+
+solution_15_10()
+
+# %% [markdown]
+# For (a), without normalization the test accuracy decreases when the batch size increases, $0.977$, $0.968$, $0.967$, $0.962$ for $4$, $16$, $32$, $128$. Batch normalization gives $0.830\pm0.054$ at the batch size $4$ (validation loss $0.917$), and $0.970$, $0.962$, $0.940$ (validation loss $0.207$) for $16$, $32$, $128$. Layer normalization gives $0.967$, $0.964$, $0.950$, $0.952$. The selected epochs are $33$ to $35$ of $40$ for batch normalization, $12$ to $30$ for layer normalization and $18$ to $25$ without normalization.
+#
+# For (b), batch normalization fails at the batch size $4$ and layer normalization, whose statistics are computed over the $64$ features of each example, does not ($0.967$ at the same batch size). With four examples the means and the variances of a column are very noisy, and the gradient through the normalization is the one of Exercise 15.6, with $m-2=2$ directions per column. A further plausible contribution is the mismatch between the running averages used at test time, collected over noisy batches, and the training statistics; this experiment does not isolate it. At the batch sizes $16$ and $32$ batch normalization is not better than no normalization on this network of $8$ layers ($0.970$ against $0.968$ at $16$, $0.962$ against $0.967$ at $32$), and at $128$ it is worse ($0.940$ against $0.962$).
+#
+# For (c), the batch size is confounded with the **number of updates**. With $1077$ images and $40$ epochs the batch size $4$ makes $\approx10{,}800$ updates, $16$ makes $\approx2700$, $32$ makes $1360$ and $128$ makes $360$. The improvement of the unnormalized network with smaller batches, and the poor result of batch normalization at $128$ (a selected epoch of $34.7$ of $40$, near the end of the training), can be, at least in part, a matter of the number of steps. The confound is removed by fixing the number of *updates* instead of the number of epochs (the epochs are then proportional to the batch size), or by scaling the learning rate with the batch size (Section 7.6.3), and by repeating the comparison.
