@@ -1,78 +1,82 @@
 {
  "https://brosss98.github.io/machine-learning-with-python-book/": {
-  "lastmod": "2026-11-26",
-  "sha256": "bdef1779a40ac910d93791adeb06983e751868a0d1356cff4f71bfe81432ef62"
+  "lastmod": "2026-11-29",
+  "sha256": "a5ad297bfab57c322520929848243b04bbe1117788fea41624b6e83c048d01e1"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/appendix-c-solutions/": {
-  "lastmod": "2026-11-26",
-  "sha256": "2ed9b84fcb444de3babbc060c5f845abfd51a94fd734de556bb9abcb43c4c9ae"
+  "lastmod": "2026-11-29",
+  "sha256": "11184d520ef732ec721e2231837cdeb22a87d0838e20ab3909e31f0fdefc9f31"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch01-setup-guide/": {
-  "lastmod": "2026-11-26",
-  "sha256": "42ab331acd1152c786f26437ee6f3ce50355e62d5bffd85947c9debb7b5dcec6"
+  "lastmod": "2026-11-29",
+  "sha256": "fae6d70373b0e9d11f8b1fdd2230a17c47ffd2e6332cc80a77392ebf3ba570e4"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch01-what-is-machine-learning/": {
-  "lastmod": "2026-11-26",
-  "sha256": "5789c7444ff032a7f7ec2742f22e1bde30cb421f26ce22984e0f6b273f07a7d3"
+  "lastmod": "2026-11-29",
+  "sha256": "2f256fb6bd6721fb6c2fdcb24fd4ab53b34f562fe780afb929534dddf915afd2"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch02-python-math-toolkit/": {
-  "lastmod": "2026-11-26",
-  "sha256": "f4d665d5f18a0125238f7aaee284132740b457d48b735d78cd6e4f7637102a0d"
+  "lastmod": "2026-11-29",
+  "sha256": "9f1dd24dd07d913bc418798d743d8f73c9a7a999400fc38a270f95d4257e05a9"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch03-statistical-learning-theory/": {
-  "lastmod": "2026-11-26",
-  "sha256": "8712c18ccc09bb2dfa197330f3b9823867bee85771a629937c5376556bf1a4a2"
+  "lastmod": "2026-11-29",
+  "sha256": "e1e8cd9cd6d58b1579863f9c7c292d7d221d3630cfce528f62c8f16db78b6f67"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch04-local-methods-knn-bias-variance/": {
-  "lastmod": "2026-11-26",
-  "sha256": "a586e16141e823fbb9d1c7d865659902b76994ed78b41e5388a8601f26b836e1"
+  "lastmod": "2026-11-29",
+  "sha256": "2bc6fb7c9959511573186f5809b00d1d0ded9611628c5357fa444a8c2b6baa05"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch05-model-evaluation-cv-tuning/": {
-  "lastmod": "2026-11-26",
-  "sha256": "ec44a06d5c5cb9b326507f64eec6dde5582fe9d734226eed61e94f9929965f1b"
+  "lastmod": "2026-11-29",
+  "sha256": "595f345c3ad4269b322771da9454f905115fff8bc50b1d837fe2beffa93b3cf0"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch06-linear-models-regularization/": {
-  "lastmod": "2026-11-26",
-  "sha256": "3d6409ef0e180b495c19ee001c79eacd096a638a6496a22079e00c027e56fad2"
+  "lastmod": "2026-11-29",
+  "sha256": "3a43208774d04a00ab1e01f9395324074709500e492939f8e6da192b8730fac7"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch07-optimization-gd-sgd/": {
-  "lastmod": "2026-11-26",
-  "sha256": "318a1f4139aecd92d63457ef88ac821187f05f2e0e992e21be6bfa2e40e17b3c"
+  "lastmod": "2026-11-29",
+  "sha256": "d5249f90e27ead4bb6181d86ccd38c3f675220f20857d621b54402f44c07dcf8"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch08-support-vector-machines/": {
-  "lastmod": "2026-11-26",
-  "sha256": "aadc40fb2f383d0299fcfad1247c384621bb2de1566d17d69f7b193a65c177bf"
+  "lastmod": "2026-11-29",
+  "sha256": "6d22d053099ab60360f354baf95137a7625e4d07c7772ac4c6f0f8515530a6b6"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch09-kernels-representer-theorem/": {
-  "lastmod": "2026-11-26",
-  "sha256": "38055fc1467f41fd7247729e31f21f4e8359deb751209a890172d55dc02fc29c"
+  "lastmod": "2026-11-29",
+  "sha256": "9b8f93977c623a8f678c59dc32c55ff93045eca436f72eab946cfb5d3beb8782"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch10-sparsity-feature-selection/": {
-  "lastmod": "2026-11-26",
-  "sha256": "d32185308dbfe83e6e574bef531cb313f2aea017c9b2d132ee9544095c65a16e"
+  "lastmod": "2026-11-29",
+  "sha256": "2d4e0c30abb3b067d045b2d8defb7ff1b0f5e9a3f17f02150a94744985191634"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch11-decision-trees-ensembles/": {
-  "lastmod": "2026-11-26",
-  "sha256": "2b8dad1e2de8751b350c172a5bdd816e91990507d229568e0d22de5c753deae1"
+  "lastmod": "2026-11-29",
+  "sha256": "10e3d5888c04110c21649096884cc25730f2a763c9914786235eea0bd595d017"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch12-clustering/": {
-  "lastmod": "2026-11-26",
-  "sha256": "ae40e58d4876d1f06ea2f555acf24a2efc9083233fe93e5b055788faa201a986"
+  "lastmod": "2026-11-29",
+  "sha256": "f98522c0362795f32fa895a8fd5f4dfc83cafe7eeb82b37f120f7372bc748fe0"
+ },
+ "https://brosss98.github.io/machine-learning-with-python-book/ch13-dimensionality-reduction/": {
+  "lastmod": "2026-11-29",
+  "sha256": "00e755352c860c8e06d306d46210ea86675956bace02870c2cf1e0bf98293b3f"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/copyright/": {
-  "lastmod": "2026-11-26",
-  "sha256": "1a9f0dceb3990e9f8a9871635a8a020c9b793c314c236c1b1d261b439d416e70"
+  "lastmod": "2026-11-29",
+  "sha256": "87c88eaf9f25defab9c4daf46cefe00db8d32256043163afea7e100776299e6c"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/how-to-use/": {
-  "lastmod": "2026-11-26",
-  "sha256": "2dfd04bc76bfa862f9234ddb278edcaa641c7506bb356cd44b9cea9989bcc56e"
+  "lastmod": "2026-11-29",
+  "sha256": "afe215bb640a052810398c8a0c20c4867b74f3c513269df389fcee1144215eaa"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/notation/": {
-  "lastmod": "2026-11-26",
-  "sha256": "acef51f7bf8b701d54e9fcc13862c4db68291ee1039349e0aaacba90ff90628f"
+  "lastmod": "2026-11-29",
+  "sha256": "3ef74064700dcadd63b208c52f003421273c07ecd27f982f8b633091692e50aa"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/preface/": {
-  "lastmod": "2026-11-26",
-  "sha256": "2de570d871fb51fb1aa82a06f24ea86e881d9a8c5a31a460a02c0ebf670120e6"
+  "lastmod": "2026-11-29",
+  "sha256": "c0264420de76d73a396d10df8be7c21a0e0d1aef5dc19346fdda0406debe9537"
  }
 }

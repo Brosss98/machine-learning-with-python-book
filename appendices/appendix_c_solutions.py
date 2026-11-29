@@ -3871,3 +3871,431 @@ solution_12_10()
 # **Which examples are added.** The last table shows the classes of the pseudo-labels at $\tau=0.9$: the model adds $112$ of the $123$ unlabeled zeros, $108$ of the $126$ sixes, $91$ of the $124$ sevens, but only $21.5$ of the $126$ ones, $27.6$ of the $127$ threes, $2.9$ of the $125$ nines and $0.85$ of the $121$ eights. These are the examples that the model already classifies correctly and confidently, and they come from the classes that it already separates well, so that the augmented training set is strongly unbalanced and says nothing new about the difficult classes. The test recall confirms it: it rises for the easy classes (from $0.974$ to $0.978$ for the zeros, by $0.011$ to $0.019$ for the classes $2$, $4$, $5$, $6$ and $7$) and falls for the difficult ones: from $0.730$ to $0.586$ for the eights, from $0.821$ to $0.682$ for the nines, from $0.767$ to $0.693$ for the ones, and from $0.939$ to $0.916$ for the threes. The drop of $0.03$ is the net of these changes.
 #
 # **Calibration (Section 11.10).** In the first round at $\tau=0.7$ the model adds $632.5$ pseudo-labels per labeled set, of which $2.85$ are wrong ($99.5\%$ correct); the wrong ones have a confidence of $0.754$ on average, the largest being $0.872$, so that none would have passed $\tau=0.9$: the mistakes are concentrated just above the threshold, and a higher threshold removes them, at the price of adding fewer and easier examples. The confidence of this model is informative as a ranking, but it is not a probability, and here the error is in the opposite direction from the ensembles of Section 11.10: a logistic regression with $C=1$ fitted on $100$ examples is **underconfident**. On the unlabeled examples its mean confidence is $0.664$ for an accuracy of $0.902$; the examples with a confidence between $0.5$ and $0.7$ ($334$ per labeled set) are classified correctly $93.4\%$ of the time (mean confidence $0.608$), those between $0.7$ and $0.8$ $99.1\%$ ($0.753$), those between $0.8$ and $0.9$ $99.8\%$ ($0.849$) and the $67$ above $0.9$ all of them. A threshold of $0.9$ is therefore not "accept $10\%$ of errors" but "accept the $5\%$ most extreme examples", and $\tau=0.7$ is not "$30\%$ of errors" but about $1\%$ at the first round. In later rounds the model, retrained on its own labels, is more sure of itself and the mistakes accumulate: at $\tau=0.7$ the pseudo-label accuracy is $0.938$ in the second round ($19.8$ wrong) and $0.881$ in the third ($11.1$ wrong), with a mean confidence of the wrong ones of $0.788$ and $0.759$. Two remedies address the two causes found here: a calibrated model (Platt scaling, Section 8.7.3), so that a threshold means what it says, and a selection that respects the classes, for instance the same number of most confident examples per class. Without them self-training adds to the labeled set only the examples that the classifier already handles, which is why it gains so little.
+
+# %% [markdown]
+# ## C.13 Chapter 13
+#
+# ### Manual exercises
+#
+# **Solution 13.1 — An SVD by hand.**
+#
+# (a) $\mathbf{A}^\top\mathbf{A}=\begin{pmatrix}5&3\\3&5\end{pmatrix}$ has trace $10$ and determinant $16$, so its eigenvalues are $8$ and $2$, with eigenvectors $\mathbf{v}_1=(1,1)/\sqrt2$ and $\mathbf{v}_2=(1,-1)/\sqrt2$. The singular values are $\sigma_1=2\sqrt2\approx2.828$ and $\sigma_2=\sqrt2\approx1.414$. Then $\mathbf{A}\mathbf{v}_1=(2\sqrt2,0)^\top$ gives $\mathbf{u}_1=(1,0)^\top$, and $\mathbf{A}\mathbf{v}_2=(0,-\sqrt2)^\top$ gives $\mathbf{u}_2=(0,-1)^\top$:
+# $$\mathbf{A}=\underbrace{\begin{pmatrix}1&0\\0&-1\end{pmatrix}}_{\mathbf{U}}\underbrace{\begin{pmatrix}2\sqrt2&0\\0&\sqrt2\end{pmatrix}}_{\boldsymbol\Sigma}\underbrace{\frac1{\sqrt2}\begin{pmatrix}1&1\\1&-1\end{pmatrix}}_{\mathbf{V}^\top},$$
+# and indeed $\sigma_1\mathbf{u}_1\mathbf{v}_1^\top=\begin{pmatrix}2&2\\0&0\end{pmatrix}$ and $\sigma_2\mathbf{u}_2\mathbf{v}_2^\top=\begin{pmatrix}0&0\\-1&1\end{pmatrix}$ add up to $\mathbf{A}$. The signs of each pair $(\mathbf{u}_j,\mathbf{v}_j)$ are a convention (NumPy returns $\mathbf{u}_1=(-1,0)^\top$ and $\mathbf{v}_1=-(1,1)^\top/\sqrt2$).
+#
+# (b) $\mathbf{A}_1=\sigma_1\mathbf{u}_1\mathbf{v}_1^\top=\begin{pmatrix}2&2\\0&0\end{pmatrix}$, and $\mathbf{A}-\mathbf{A}_1=\begin{pmatrix}0&0\\-1&1\end{pmatrix}$ has the single singular value $\sqrt2$. Hence $\lVert\mathbf{A}-\mathbf{A}_1\rVert_2=\lVert\mathbf{A}-\mathbf{A}_1\rVert_F=\sigma_2=\sqrt2$ (Theorem 13.3), and the relative squared Frobenius error is $\sigma_2^2/(\sigma_1^2+\sigma_2^2)=2/10=0.2$.
+#
+# (c) $\mathbf{A}^{+}=\mathbf{A}^{-1}=\mathbf{V}\boldsymbol\Sigma^{-1}\mathbf{U}^\top=\frac14\begin{pmatrix}1&-2\\1&2\end{pmatrix}$; as a check, $\det\mathbf{A}=4=\sigma_1\sigma_2$. The condition number is $\kappa_2(\mathbf{A})=\sigma_1/\sigma_2=2$.
+#
+# (d) The image of the unit circle is an ellipse with semi-axes $\sigma_1=2\sqrt2$ along $\mathbf{u}_1=(1,0)^\top$ (the horizontal direction, the image of $\mathbf{v}_1$) and $\sigma_2=\sqrt2$ along $\mathbf{u}_2$ (the vertical direction, the image of $\mathbf{v}_2$): the two directions $\mathbf{v}_1,\mathbf{v}_2$ of the circle that are mapped to the axes of the ellipse are the right singular vectors, as in Figure 13.1.
+#
+# **Solution 13.2 — PCA by hand, and the effect of scaling.**
+#
+# (a) With $\sum x^2=10$, $\sum y^2=2$ and $\sum xy=3$, $\mathbf{S}=\frac13\begin{pmatrix}10&3\\3&2\end{pmatrix}$. The matrix $\begin{pmatrix}10&3\\3&2\end{pmatrix}$ has trace $12$ and determinant $11$, so its eigenvalues are $11$ and $1$, and those of $\mathbf{S}$ are $\lambda_1=11/3\approx3.667$ and $\lambda_2=1/3\approx0.333$. The eigenvector for $11$ solves $-a+3b=0$: $\mathbf{v}_1=(3,1)/\sqrt{10}\approx(0.949,0.316)$, and $\mathbf{v}_2=(-1,3)/\sqrt{10}$.
+#
+# (b) The first scores are $z=(3x+y)/\sqrt{10}$: $\;7/\sqrt{10}=2.214$, $\;3/\sqrt{10}=0.949$, $\;-4/\sqrt{10}=-1.265$, $\;-6/\sqrt{10}=-1.897$. Their squares add up to $(49+9+16+36)/10=11$, so the variance is $11/3=\lambda_1$ and the share of variance explained is $\lambda_1/(\lambda_1+\lambda_2)=11/12=0.917$.
+#
+# (c) The reconstruction of $(2,1)$ is $z\,\mathbf{v}_1=\frac{7}{\sqrt{10}}\frac{(3,1)}{\sqrt{10}}=(2.1,\,0.7)$, with error $(-0.1,\,0.3)$ of squared norm $0.1$. The second scores are $(-x+3y)/\sqrt{10}=(1,-1,-2,2)/\sqrt{10}$, so the squared errors of the four points add up to $(1+1+4+4)/10=1=(n-1)\lambda_2$, and the *mean* squared reconstruction error is $1/4=0.25=\frac{n-1}{n}\lambda_2$: with the divisor $n$ in place of $n-1$ it is exactly the discarded eigenvalue.
+#
+# (d) The variances are $\mathrm{var}(x)=10/3$ and $\mathrm{var}(y)=2/3$, and the correlation is $r=3/\sqrt{20}=0.671$. The correlation matrix $\begin{pmatrix}1&r\\r&1\end{pmatrix}$ has the eigenvalues $1\pm r=1.671$ and $0.329$ and the principal axes $(1,1)/\sqrt2$ and $(1,-1)/\sqrt2$; the shares of variance are $0.835$ and $0.165$, against $0.917$ and $0.083$ before. The two analyses differ because PCA of $\mathbf{S}$ sees the scale of the coordinates: $x$ has five times the variance of $y$, which tilts the first axis towards $x$ (the direction $(3,1)$) and inflates the first share. After standardization both coordinates have the same variance, only the correlation is left, and the axes of a $2\times2$ correlation matrix are always the two diagonals.
+#
+# **Solution 13.3 — When is the best low-rank approximation unique?**
+#
+# (a) Let $\mathbf{X}=\mathbf{U}\boldsymbol\Sigma\mathbf{V}^\top$ with $\sigma_k>\sigma_{k+1}$, and let $\mathbf{B}$ be a matrix of rank at most $k$ with $\lVert\mathbf{X}-\mathbf{B}\rVert_F^2=\sum_{j>k}\sigma_j^2$, the minimum of Theorem 13.3. Let $\mathbf{Q}$ have $k$ orthonormal columns that span a space containing the column space of $\mathbf{B}$, so that $\mathbf{B}=\mathbf{Q}\mathbf{Q}^\top\mathbf{B}$. Since $\mathbf{X}-\mathbf{Q}\mathbf{Q}^\top\mathbf{X}$ is orthogonal to the columns of $\mathbf{Q}$ and $\mathbf{Q}\mathbf{Q}^\top\mathbf{X}-\mathbf{B}$ is in their span,
+# $$\lVert\mathbf{X}-\mathbf{B}\rVert_F^2=\lVert\mathbf{X}-\mathbf{Q}\mathbf{Q}^\top\mathbf{X}\rVert_F^2+\lVert\mathbf{Q}\mathbf{Q}^\top\mathbf{X}-\mathbf{B}\rVert_F^2 .$$
+# The first term is $\lVert\mathbf{X}\rVert_F^2-\mathrm{tr}(\mathbf{Q}^\top\mathbf{X}\mathbf{X}^\top\mathbf{Q})\ge\sum_{j>k}\sigma_j^2$ by Lemma 13.2, so the minimality of $\mathbf{B}$ forces two equalities. The second term is zero, that is $\mathbf{B}=\mathbf{Q}\mathbf{Q}^\top\mathbf{X}$. And $\mathrm{tr}(\mathbf{Q}^\top\mathbf{X}\mathbf{X}^\top\mathbf{Q})=\sum_j\sigma_j^2c_j$ with $c_j=\lVert\mathbf{Q}^\top\mathbf{u}_j\rVert^2\in[0,1]$ and $\sum_jc_j=k$ equals $\sigma_1^2+\dots+\sigma_k^2$ only if $c_j=1$ for $j\le k$: if some weight were placed on an index $j>k$, it would be taken from an index $i\le k$ with $\sigma_i^2\ge\sigma_k^2>\sigma_{k+1}^2\ge\sigma_j^2$, and the sum would be strictly smaller. Then $\mathbf{u}_1,\dots,\mathbf{u}_k$ lie in the span of $\mathbf{Q}$, which is therefore the span of $\mathbf{u}_1,\dots,\mathbf{u}_k$, and $\mathbf{B}=\mathbf{U}_k\mathbf{U}_k^\top\mathbf{X}=\mathbf{X}_k$.
+#
+# (b) For $\mathbf{X}=\mathbf{I}_2$ we have $\sigma_1=\sigma_2=1$, so the hypothesis fails. For a unit vector $\mathbf{q}$ the matrix $\mathbf{I}-\mathbf{q}\mathbf{q}^\top$ is the projector on the orthogonal line, with Frobenius norm $1=\sigma_2$, the minimum. Every $\mathbf{q}\mathbf{q}^\top$ is a minimizer: a whole circle of them.
+#
+# (c) For $\mathbf{X}=\mathrm{diag}(2,1)$ and $\mathbf{B}_t=\mathrm{diag}(t,0)$, $\mathbf{X}-\mathbf{B}_t=\mathrm{diag}(2-t,1)$ has spectral norm $\max(|2-t|,1)=1=\sigma_2$ for every $t\in[1,3]$. All these rank-one matrices are minimizers in the spectral norm, although $\sigma_1>\sigma_2$; only $t=2$ (the matrix $\mathbf{X}_1$) is a minimizer in the Frobenius norm, where the error $(2-t)^2+1$ is strictly convex in $t$. The Frobenius norm is strictly convex on the matrices and the spectral norm is not, which is where the uniqueness comes from.
+#
+# **Solution 13.4 — Why the eigenvalues of noise are spread.**
+#
+# (a) $\mathrm{tr}\,\mathbf{S}=\frac1n\sum_{i,a}X_{ia}^2$ has expectation $\frac1n\cdot np=p$.
+#
+# (b) $\mathrm{tr}(\mathbf{S}^2)=\sum_{a,b}S_{ab}^2=n^{-2}\sum_{a,b}\big(\sum_iX_{ia}X_{ib}\big)^2$. For $a\ne b$ the inner sum is a sum of $n$ independent products of mean $0$ and variance $1$, with second moment $n$. For $a=b$ it is a $\chi^2_n$ variable, with second moment $\mathbb{E}\chi_n^4=n^2+2n$. There are $p(p-1)$ pairs with $a\ne b$ and $p$ with $a=b$, so
+# $$\mathbb{E}\,\mathrm{tr}(\mathbf{S}^2)=\frac{p(p-1)n+p(n^2+2n)}{n^2}=p+\frac{p(p+1)}{n}=\frac{p(n+p+1)}{n}.$$
+#
+# (c) The empirical variance of the $p$ eigenvalues about their mean is $\frac1p\mathrm{tr}(\mathbf{S}^2)-(\mathrm{tr}\,\mathbf{S}/p)^2$. Its expectation is $\frac{n+p+1}{n}-\mathbb{E}(\mathrm{tr}\,\mathbf{S}/p)^2=\frac{n+p+1}{n}-1-\frac{2}{np}=\frac{p+1}{n}-\frac2{np}\approx\frac{p+1}{n}$, because $\mathrm{tr}\,\mathbf{S}=\chi^2_{np}/n$ has variance $2p/n$. All the population eigenvalues are $1$, and still the sample eigenvalues are spread, with variance about $p/n$. This is the variance of the Marchenko–Pastur law with $\gamma=p/n$ (mean $1$ and variance $\gamma$), as it must be.
+#
+# (d) The sample eigenvalues have a standard deviation of about $\sqrt{\gamma}$ about $1$, and they fill the interval $[(1-\sqrt\gamma)^2,(1+\sqrt\gamma)^2]$ (Theorem 13.7). To lie in $[1-\delta,1+\delta]$ one needs $\sqrt\gamma\lesssim\delta$, that is $p/n\lesssim\delta^2$: with $p/n=0.1$ the eigenvalues range over $[0.47,1.73]$ although the truth is the identity, which is what the experiment of Section 13.4.2 shows ($n=1000$, $p=100$: $[0.492,1.711]$ observed). The estimate of the individual eigenvalues is useless unless $n\gg p$; this is why the *shape* of the spectrum, and not the size of each eigenvalue, is the evidence for the signal.
+#
+# **Solution 13.5 — Kernel PCA by hand.**
+#
+# (a) $k(x,x')=(1+xx')^2$ gives $k(-1,-1)=k(1,1)=4$, $k(-1,0)=k(0,1)=k(0,0)=1$ and $k(-1,1)=0$:
+# $$\mathbf{K}=\begin{pmatrix}4&1&0\\1&1&1\\0&1&4\end{pmatrix},\quad\text{row means }\big(\tfrac53,1,\tfrac53\big),\quad\text{overall mean }\tfrac{13}9,\quad\tilde{\mathbf{K}}=\frac19\begin{pmatrix}19&-2&-17\\-2&4&-2\\-17&-2&19\end{pmatrix}$$
+# by (13.11); for instance $\tilde K_{11}=4-\frac{10}3+\frac{13}9=\frac{19}9$. The rows of $\tilde{\mathbf{K}}$ add up to zero.
+#
+# (b) $\tilde{\mathbf{K}}(1,0,-1)^\top=\frac19(36,0,-36)^\top=4\,(1,0,-1)^\top$ and $\tilde{\mathbf{K}}(1,-2,1)^\top=\frac19(6,-12,6)^\top=\frac23(1,-2,1)^\top$. The nonzero eigenvalues are therefore $\mu_1=4$ and $\mu_2=\frac23$ (their sum is $\mathrm{tr}\,\tilde{\mathbf{K}}=\frac{42}9=\frac{14}3$), with the unit eigenvectors $\mathbf{a}_1=(1,0,-1)/\sqrt2$ and $\mathbf{a}_2=(1,-2,1)/\sqrt6$. The scores of the training points are $\sqrt{\mu_j}\,a_{ji}$: $\;(\sqrt2,\,0,\,-\sqrt2)$ for the first component and $\big(\frac13,-\frac23,\frac13\big)$ for the second.
+#
+# (c) The feature vectors are $(1,-\sqrt2,1)$, $(1,0,0)$, $(1,\sqrt2,1)$ with mean $(1,0,\frac23)$; the centered vectors are $(0,-\sqrt2,\frac13)$, $(0,0,-\frac23)$, $(0,\sqrt2,\frac13)$. The first coordinate is constant, the cross-product of the other two is $-\frac{\sqrt2}3+\frac{\sqrt2}3=0$, and the sums of squares are $4$ and $\frac19+\frac49+\frac19=\frac23$. So the principal axes are the second and the third coordinate axes, with the eigenvalues $4$ and $\frac23$ of $\tilde{\boldsymbol\Phi}^\top\tilde{\boldsymbol\Phi}$: the same as those of $\tilde{\mathbf{K}}$, as Theorem 13.10 says (the nonzero eigenvalues of $\tilde{\boldsymbol\Phi}\tilde{\boldsymbol\Phi}^\top$ and $\tilde{\boldsymbol\Phi}^\top\tilde{\boldsymbol\Phi}$ coincide). The scores are $(-\sqrt2,0,\sqrt2)$ and $(\frac13,-\frac23,\frac13)$: those of (b) up to the sign of the first component.
+#
+# (d) For $x^\ast=2$: $k(x_i,x^\ast)=(1+2x_i)^2=(1,1,9)$, with mean $\frac{11}3$. By (13.12), $\tilde k(x^\ast,x_i)=k_i-r_i-\frac{11}3+\frac{13}9$ with $r=(\frac53,1,\frac53)$: $\;\tilde{\mathbf{k}}=\frac19(-26,-20,46)$. Then
+# $$z_1=\frac{\mathbf{a}_1^\top\tilde{\mathbf{k}}}{\sqrt{\mu_1}}=\frac{(-26-46)/(9\sqrt2)}{2}=-2\sqrt2,\qquad z_2=\frac{\mathbf{a}_2^\top\tilde{\mathbf{k}}}{\sqrt{\mu_2}}=\frac{(-26+40+46)/(9\sqrt6)}{\sqrt{2/3}}=\frac{10}3 .$$
+# With the explicit features, $\varphi(2)=(1,2\sqrt2,4)$ minus the training mean $(1,0,\frac23)$ is $(0,2\sqrt2,\frac{10}3)$, with coordinates $2\sqrt2$ and $\frac{10}3$ on the two principal axes: the same scores, again with the sign of the first one reversed ($\mathbf{a}_1$ and the axis point in opposite directions).
+#
+# ### Python exercises
+
+# %%
+def solution_13_6():
+    from sklearn.datasets import load_diabetes
+    from sklearn.linear_model import LinearRegression, Ridge
+    from sklearn.model_selection import GridSearchCV, KFold, cross_val_score, train_test_split
+    from sklearn.decomposition import PCA
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+
+    X, y = load_diabetes(return_X_y=True)
+    Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.25, random_state=SEED)             # the split of Chapter 6
+    cv10 = KFold(10, shuffle=True, random_state=SEED)
+    feats = lambda: [PolynomialFeatures(2, include_bias=False), StandardScaler()]
+    rmse = lambda m: np.sqrt(np.mean((m.predict(Xte) - yte) ** 2))
+
+    ols = make_pipeline(*feats(), LinearRegression())
+    cv_ols = np.sqrt(-cross_val_score(ols, Xtr, ytr, cv=cv10, scoring="neg_mean_squared_error").mean())
+    ols.fit(Xtr, ytr)
+    ridge = GridSearchCV(make_pipeline(*feats(), Ridge()), {"ridge__alpha": np.logspace(-1, 4, 51)}, cv=cv10, scoring="neg_mean_squared_error").fit(Xtr, ytr)
+    pcr = GridSearchCV(make_pipeline(*feats(), PCA(), LinearRegression()), {"pca__n_components": list(range(1, 66))}, cv=cv10, scoring="neg_mean_squared_error").fit(Xtr, ytr)
+    lam, k = ridge.best_params_["ridge__alpha"], pcr.best_params_["pca__n_components"]
+    p = ols[:-1].transform(Xtr).shape[1]
+    print(f"{p} features after the degree-2 expansion, {len(Xtr)} training and {len(Xte)} test patients")
+    print(pd.DataFrame({"model": ["least squares", f"ridge (lambda = {lam:.1f})", f"PCR (k = {k})"],
+                        "CV RMSE": [cv_ols, np.sqrt(-ridge.best_score_), np.sqrt(-pcr.best_score_)],
+                        "test RMSE": [rmse(ols), rmse(ridge), rmse(pcr)]}).to_string(index=False, float_format=lambda v: f"{v:.2f}"))
+    cvk = np.sqrt(-pcr.cv_results_["mean_test_score"])
+    print("PCR cross-validated RMSE for k = 5, 10, 15, 20, 30, 40, 50, 65:", ", ".join(f"{cvk[j - 1]:.1f}" for j in [5, 10, 15, 20, 30, 40, 50, 65]))
+
+    # (b), (c): the filter factors from the SVD of the standardized, centered training matrix
+    Z = ols[:-1].transform(Xtr)
+    U, s, Vt = np.linalg.svd(Z - Z.mean(axis=0), full_matrices=False)
+    print(f"rank of the standardized expanded matrix: {np.linalg.matrix_rank(Z - Z.mean(axis=0))} of {p}  (the column 'sex^2' equals the column 'sex' once standardized: sex takes two values)")
+    f_ridge = s ** 2 / (s ** 2 + lam)
+    f_pcr = (np.arange(1, p + 1) <= k).astype(float)
+    print(f"\neffective degrees of freedom: ridge {f_ridge.sum():.2f}, PCR {f_pcr.sum():.0f} (+1 for the intercept in both)")
+    print(f"ridge filter factors: j = 1: {f_ridge[0]:.3f}, j = 10: {f_ridge[9]:.3f}, j = 20: {f_ridge[19]:.3f}, j = 30: {f_ridge[29]:.3f}, j = 40: {f_ridge[39]:.3f}, j = 65: {f_ridge[-1]:.5f}")
+    print(f"singular values squared: sigma_1^2 = {s[0] ** 2:.1f}, sigma_{k}^2 = {s[k - 1] ** 2:.2f}, sigma_{k + 1}^2 = {s[k] ** 2:.2f}, sigma_65^2 = {s[-1] ** 2:.4f}; lambda = {lam:.1f}")
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    ax.plot(np.arange(1, p + 1), f_ridge, color=BLUE, lw=2, label=f"ridge, $\\lambda$ = {lam:.1f}")
+    ax.step(np.arange(1, p + 1), f_pcr, where="mid", color=ORANGE, lw=2, label=f"PCR, $k$ = {k}")
+    ax.set_xlabel("index $j$ of the singular value"); ax.set_ylabel("filter factor $f_j$"); ax.legend(frameon=False)
+    plt.tight_layout(); plt.show()
+
+    # (d) the scores most related to the response
+    T = (Z - Z.mean(axis=0)) @ Vt.T
+    corr = np.array([np.corrcoef(T[:, j], ytr)[0, 1] for j in range(p)])
+    top = np.argsort(-np.abs(corr))[:5]
+    print("\nfive scores with the largest |corr(score, y)| on the training set:")
+    for j in top:
+        print(f"  score {j + 1:2d}: corr {corr[j]:+.3f}  (share of the variance {s[j] ** 2 / np.sum(s ** 2):.4f})")
+    print(f"scores 1, 2, 3 against y: " + ", ".join(f"{corr[j]:+.3f}" for j in range(3)) + f"; the first {k} scores contain {int(np.sum(np.isin(top, np.arange(k))))} of these five; the largest |corr| among the scores j > {k}: {np.max(np.abs(corr[k:])):.3f} (score {k + 1 + int(np.argmax(np.abs(corr[k:])))})")
+
+
+solution_13_6()
+
+# %% [markdown]
+# For (a), the degree-2 expansion has $65$ columns but rank $64$: `sex` takes two values, so its square is an affine function of itself and the standardized columns coincide. The printed table has the cross-validated and test RMSE of least squares ($60.98$, $56.42$), of ridge with $\lambda=100$ ($57.65$, $52.36$) and of PCR with $k=35$ ($58.76$, $51.55$): both regularized models beat least squares by a wide margin on both measures, and the two of them cannot be separated. Ridge is better by cross-validation and PCR by the test set, and a difference of $0.8$ RMSE units on $111$ test patients is well inside the noise of such a set. The cross-validated RMSE of PCR is $65.7$ at $k=5$, $60.9$ at $10$, $59.5$ at $30$ and back to $61.0$ at $k=65$ (least squares up to the redundant column): a flat valley between $k\approx20$ and $k\approx45$ rather than a sharp minimum, like the Digits curves of Section 13.6.3.
+#
+# For (b), Proposition 13.8 is visible in the figure: the ridge factors $\sigma_j^2/(\sigma_j^2+\lambda)$ decrease smoothly from $0.973$ at $j=1$ to $0.868$ at $j=10$, $0.610$ at $j=30$, $0.414$ at $j=40$ and $0$ at the end, while PCR keeps the first $35$ directions untouched and discards the others. The two cut the spectrum at the same place, since $\sigma_{35}^2=103.1$ is almost equal to $\lambda=100$, the point at which the ridge factor is $\frac12$ ($0.51$ at $j=35$); a coincidence of this data set, not a law. For (c), the effective degrees of freedom are $\sum_jf_j=31.66$ for ridge and $35$ for PCR (plus one for the intercept in both): about the same model size, but ridge spends it on a graded shrinkage.
+#
+# For (d), the order of the variance is not the order of the relevance. The five scores most correlated with the response are the third ($-0.351$), the fourth ($+0.339$), the tenth ($+0.239$), the second ($+0.232$) and the eighth ($-0.169$), whereas the first, which has the largest variance, has a correlation of only $+0.098$. All five happen to be among the $35$ retained scores, and no score beyond the $35$th has a correlation above $0.112$; but PCR with fewer components throws away the tenth and the eighth ($k=5$ gives a cross-validated RMSE of $65.7$ against $59.5$ at $k=30$), which is why the number of components has to be chosen by validation and cannot be read from a threshold on the variance.
+
+# %%
+def solution_13_7():
+    from sklearn.datasets import load_digits
+    from sklearn.decomposition import PCA
+    from sklearn.model_selection import KFold
+
+    dg = load_digits()
+    Xall, yall = dg.data / 16, dg.target
+
+    def parallel_analysis(X, n_perm=200, q=95, seed=SEED):
+        rng = np.random.default_rng(seed)
+        ev = np.linalg.eigvalsh(np.cov(X.T))[::-1]
+        sims = np.empty((n_perm, X.shape[1]))
+        for b in range(n_perm):
+            Xp = np.column_stack([rng.permutation(X[:, j]) for j in range(X.shape[1])])
+            sims[b] = np.linalg.eigvalsh(np.cov(Xp.T))[::-1]
+        thr = np.percentile(sims, q, axis=0)
+        return int(np.argmax(ev <= thr)) if np.any(ev <= thr) else X.shape[1]
+
+    def gavish_donoho(X):
+        n, p = X.shape
+        s = np.linalg.svd(X - X.mean(axis=0), compute_uv=False)
+        beta = min(n, p) / max(n, p)
+        omega = 0.56 * beta ** 3 - 0.95 * beta ** 2 + 1.82 * beta + 1.43
+        return int(np.sum(s > omega * np.median(s)))
+
+    def press_curve(X, k_max, n_folds=10):
+        n, p = X.shape
+        err = np.zeros(k_max + 1)
+        for tr, te in KFold(n_folds, shuffle=True, random_state=SEED).split(X):
+            mu = X[tr].mean(axis=0)
+            V = np.linalg.svd(X[tr] - mu, full_matrices=False)[2].T
+            Xte = X[te] - mu
+            for j in range(p):
+                others = np.arange(p) != j
+                for k in range(1, k_max + 1):
+                    A = V[:, :k][others]
+                    z = Xte[:, others] @ A @ np.linalg.pinv(A.T @ A)
+                    err[k] += np.sum((Xte[:, j] - z @ V[j, :k]) ** 2)
+                err[0] += np.sum(Xte[:, j] ** 2)
+        return err / (n * p)
+
+    rows = []
+    for name, X in [("digit 3 only", Xall[yall == 3]), ("all digits", Xall)]:
+        X = X[:, X.std(axis=0) > 0]                                        # constant pixels removed
+        n, p = X.shape
+        ev = np.linalg.eigvalsh(np.cov(X.T))[::-1]
+        pr = press_curve(X, 25)
+        rows.append({"data": name, "n": n, "p": p, "90%": int(np.searchsorted(np.cumsum(ev / ev.sum()), 0.90) + 1), "95%": int(np.searchsorted(np.cumsum(ev / ev.sum()), 0.95) + 1),
+                     "Kaiser": int(np.sum(ev > ev.mean())), "parallel": parallel_analysis(X), "Gavish-Donoho": gavish_donoho(X), "entry-wise CV": int(np.argmin(pr))})
+    print(pd.DataFrame(rows).to_string(index=False))
+
+    # (c) denoising the images of the 3 with Gaussian noise of standard deviation 0.3 (constructed)
+    X3 = Xall[yall == 3]
+    sigma = 0.3
+    rng = np.random.default_rng(SEED)
+    X3n = X3 + sigma * rng.normal(size=X3.shape)
+    ks = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 40]
+    err = np.zeros(len(ks))
+    for tr, te in KFold(5, shuffle=True, random_state=SEED).split(X3):
+        for i, k in enumerate(ks):
+            pca = PCA(k).fit(X3n[tr])
+            err[i] += np.sum((pca.inverse_transform(pca.transform(X3n[te])) - X3[te]) ** 2)
+    err /= len(X3)
+    k_best = ks[int(np.argmin(err))]
+    ev_clean = np.linalg.eigvalsh(np.cov(X3.T))[::-1]
+    print(f"\ndigit 3 with noise of standard deviation {sigma}: mean squared error against the clean images (noise energy {64 * sigma ** 2:.2f})")
+    print("  k:    " + " ".join(f"{k:6d}" for k in ks))
+    print("  error:" + " ".join(f"{e:6.3f}" for e in err))
+    print(f"chosen k = {k_best}; clean eigenvalues larger than sigma^2 = {sigma ** 2:.2f}: {int(np.sum(ev_clean > sigma ** 2))}")
+    formula = np.array([k * sigma ** 2 + ev_clean[k:].sum() for k in ks])
+    print("  formula k sigma^2 + sum_{j>k} lambda_j (clean eigenvalues of the 183 images):" + " ".join(f"{e:6.3f}" for e in formula) + f"   minimum at k = {ks[int(np.argmin(formula))]}")
+    print(f"n = {len(X3)}, p = {X3.shape[1]}: the noisy sample covariance is estimated from few images, p/n = {X3.shape[1] / len(X3):.2f}; training folds have {len(X3) - len(X3) // 5} images")
+
+
+solution_13_7()
+
+# %% [markdown]
+# For (a) and (b), on the $183$ images of the digit $3$ ($54$ pixels are not constant) and on all the digits ($61$ pixels), the rules give
+#
+# | rule | digit 3 only | all digits |
+# |---|---|---|
+# | $90\%$ of the variance | $17$ | $21$ |
+# | $95\%$ of the variance | $24$ | $29$ |
+# | Kaiser | $12$ | $14$ |
+# | parallel analysis | $6$ | $9$ |
+# | Gavish–Donoho | $13$ | $21$ |
+# | entry-wise cross-validation | $14$ | $18$ |
+#
+# Every rule gives a smaller $k$ for the subset, which is more homogeneous (the variance is spread over fewer directions), but the rules do not agree more on it: they range from $6$ to $24$ on the subset and from $9$ to $29$ on the full set, and the ordering is the same. The variance-based rules and Kaiser's count directions with a large variance, parallel analysis asks which directions stand out of the permutation noise, and the thresholds of Gavish–Donoho and cross-validation sit in between. With only $183$ images the estimate of the small eigenvalues is also noisier ($p/n=0.30$), so that the answer of every data-driven rule is less stable than on the whole set.
+#
+# For (c) the noise is constructed (Gaussian, standard deviation $0.3$, added to all $64$ pixels of the $183$ images, noise energy $64\cdot0.09=5.76$ per image), and the PCA is fitted on the noisy images of the training folds. The mean squared error against the clean validation images, in five folds, is $2.156$, $1.951$, $1.888$, $1.819$, $1.805$, $1.806$, $1.817$, $1.925$, $2.056$ for $k=1,2,3,4,5,6,8,10,12$, then $2.251$ ($15$), $2.569$ ($20$), $3.274$ ($30$) and $3.967$ ($40$). The minimum is at $k=5$ (with $k=6$ equal to within $0.001$), and the error, $1.81$, is $31\%$ of the noise energy. There are $8$ eigenvalues of the clean images above $\sigma^2=0.09$, and the formula (13.8) evaluated on them has its minimum at $k=8$ ($1.383$), but the validated optimum is smaller: the formula assumes that the true principal subspace is known, whereas here it is estimated from $147$ noisy images, and the directions $6$ to $8$, whose eigenvalues barely exceed the noise, cost as much in estimation error as they bring in signal. The curve is flat between $k=5$ and $k=8$ (the difference is $0.012$), so that every value in this range is as good as the others.
+
+# %%
+def solution_13_8():
+    from scipy.linalg import subspace_angles
+
+    def randomized_svd_hmt(A, k, over=10, n_iter=0, rng=None):
+        rng = rng if rng is not None else np.random.default_rng(SEED)
+        Y = A @ rng.normal(size=(A.shape[1], k + over))
+        for _ in range(n_iter):
+            Y = A @ np.linalg.qr(A.T @ np.linalg.qr(Y)[0])[0]
+        Q = np.linalg.qr(Y)[0]
+        Ub, sb, Vb = np.linalg.svd(Q.T @ A, full_matrices=False)
+        return (Q @ Ub)[:, :k], sb[:k], Vb[:k]
+
+    rng = np.random.default_rng(SEED)
+    m, n, k = 2000, 500, 20
+    U = np.linalg.qr(rng.normal(size=(m, n)))[0]
+    V = np.linalg.qr(rng.normal(size=(n, n)))[0]
+    j = np.arange(1, n + 1)
+    overs, qs = [0, 5, 10, 20], [0, 1, 2, 4]
+    for alpha in [0.5, 1, 2]:
+        sv = j ** (-float(alpha))
+        A = (U * sv) @ V.T
+        opt = np.sqrt(np.sum(sv[k:] ** 2))                                  # Eckart-Young: the optimal error is known exactly
+        rows = []
+        for over in overs:
+            row = {"oversampling": over}
+            for q in qs:
+                row[f"q = {q}"] = np.mean([np.linalg.norm(A - (lambda a, b, c: (a * b) @ c)(*randomized_svd_hmt(A, k, over, q, np.random.default_rng(rep)))) / opt for rep in range(10)])
+            row["bound (13.10)"] = np.sqrt(1 + k / (over - 1)) if over >= 2 else np.nan
+            rows.append(row)
+        print(f"alpha = {alpha}: sigma_j = j^(-alpha), gap sigma_20/sigma_21 = {sv[k - 1] / sv[k]:.3f}; error / optimal error (mean of 10 runs)")
+        print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4f}") + "\n")
+
+    print("spectral-norm error of the sketch, ||A - Q Q^T A||_2 / sigma_{k+rho+1} = sigma_31, the best possible for 30 columns (rho = 10, mean of 5 runs)")
+    for alpha in [0.5, 1, 2]:
+        sv = j ** (-float(alpha))
+        A = (U * sv) @ V.T
+        vals = []
+        for q in qs:
+            r = []
+            for rep in range(5):
+                Y = A @ np.random.default_rng(rep).normal(size=(n, k + 10))
+                for _ in range(q):
+                    Y = A @ np.linalg.qr(A.T @ np.linalg.qr(Y)[0])[0]
+                Q = np.linalg.qr(Y)[0]
+                r.append(np.linalg.norm(A - Q @ (Q.T @ A), 2) / sv[k + 10])
+            vals.append(np.mean(r))
+        print(f"  alpha = {alpha}: " + ", ".join(f"q = {q}: {v:.3f}" for q, v in zip(qs, vals)))
+    print()
+    sv = j ** (-1.0)
+    A = (U * sv) @ V.T
+    print(f"alpha = 1: largest principal angle (degrees) between the exact and the randomized {k}-dimensional right subspaces, rho = 10, mean of 10 runs")
+    for q in qs:
+        ang = [np.degrees(subspace_angles(V[:, :k], randomized_svd_hmt(A, k, 10, q, np.random.default_rng(rep))[2].T).max()) for rep in range(10)]
+        print(f"  q = {q}: {np.mean(ang):6.2f}")
+    print(f"gap sigma_20/sigma_21 = {sv[k - 1] / sv[k]:.3f}; relative gap after q power iterations (2q+1 powers): " + ", ".join(f"q = {q}: {(sv[k - 1] / sv[k + 10]) ** (2 * q + 1):.3f}" for q in qs))
+
+
+solution_13_8()
+
+# %% [markdown]
+# For (a) the optimal error is known exactly, $(\sum_{j>20}j^{-2\alpha})^{1/2}$, and the ratios in the tables are those of the randomized SVD to it. At $\rho=10$ the ratio is $1.167$, $1.341$, $1.370$ for $\alpha=0.5,1,2$ with $q=0$; it falls to $1.0135$, $1.0089$, $1.0017$ with $q=1$, to $1.0027$, $1.0009$, $1.0000$ with $q=2$ and to $1.0003$ or less with $q=4$. The bound (13.10), $1.795$ at $\rho=10$ and $2.449$ at $\rho=5$, holds in all cases (the largest ratio observed with $\rho\ge5$ and $q=0$ is $1.62$) and is rather pessimistic; for $\rho=0$ the bound does not exist, and the ratio is $1.21$, $1.56$, $2.17$.
+#
+# For (b), the experiment does not show the textbook pattern "slow decay needs power iterations, fast decay is fine with oversampling", and it is better to say so. In the Frobenius norm one power iteration brings the ratio within $1.09$ of the optimum for every $\alpha$ and every $\rho$ (within $1.02$ if $\rho\ge5$), whereas oversampling alone leaves the ratio at $1.13$ to $1.22$ even with $\rho=20$ and $q=0$; the error is largest for the *fastest* decay at small $\rho$, because there the optimal error is tiny and the sketch, which has to resolve the gap between $\sigma_{20}$ and $\sigma_{21}$, misses it. The spectral norm tells the same story and makes the need of the power iterations clear in all three cases: relative to the best possible error for $30$ columns, $\sigma_{31}$, the sketch has a ratio of $2.43$, $2.84$, $3.33$ at $q=0$, $1.26$, $1.26$, $1.23$ at $q=1$, $1.14$, $1.12$, $1.11$ at $q=2$ and $1.06$, $1.06$, $1.05$ at $q=4$. The reason is that all three spectra are power laws whose consecutive singular values near $j=20$ are close to each other ($\sigma_{20}/\sigma_{21}=1.025$, $1.050$, $1.103$): a fast decay in the sense of a geometric one, like that of the $4000\times1500$ matrix of Section 13.8, is the case in which oversampling is enough.
+#
+# For (c) with $\alpha=1$ and $\rho=10$, the largest principal angle between the exact and the randomized $20$-dimensional right subspaces is $66.1^\circ$ for $q=0$, $22.6^\circ$ for $q=1$, $8.2^\circ$ for $q=2$ and $1.1^\circ$ for $q=4$. With the gap $\sigma_{20}/\sigma_{21}=1.05$ the subspace is not identified by the plain sketch: it is as if the matrix had a gap $1.05^{2q+1}$, that is $1.05$, $1.16$, $1.28$, $1.55$, and the angle decreases by a factor of about $2.7$ with each additional iteration. The error in the *approximation* ($1.0000$ for $q=4$ in (a)) is much smaller than the error in the *subspace* because the singular vectors of nearby singular values can be exchanged at almost no cost in the approximation (Theorem 13.9).
+
+# %%
+def solution_13_9():
+    from sklearn.base import BaseEstimator, TransformerMixin
+    from sklearn.datasets import load_breast_cancer
+    from sklearn.decomposition import PCA, KernelPCA
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.model_selection import KFold, cross_val_score, train_test_split
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    class GlobalScale(BaseEstimator, TransformerMixin):
+        def fit(self, X, y=None):
+            self.scale_ = X.std()
+            return self
+        def transform(self, X):
+            return X / self.scale_
+
+    bc = load_breast_cancer()
+    Xtr, Xte, ytr, yte = train_test_split(bc.data, 1 - bc.target, test_size=0.25, random_state=SEED, stratify=bc.target)
+    cv10 = KFold(10, shuffle=True, random_state=SEED)
+    ks = [2, 5, 10, 20]
+    clf = lambda: LogisticRegression(C=1, max_iter=5000)
+    rows = []
+    for g in [1e-4, 1e-3, 1e-2, 1e-1]:
+        for k in ks:
+            pipe = make_pipeline(StandardScaler(), KernelPCA(k, kernel="rbf", gamma=g), GlobalScale(), clf())
+            rows.append({"features": f"kernel PCA, gamma = {g:g}", "k": k, "CV accuracy": cross_val_score(pipe, Xtr, ytr, cv=cv10).mean(), "test accuracy": pipe.fit(Xtr, ytr).score(Xte, yte)})
+    for k in ks:
+        pipe = make_pipeline(StandardScaler(), PCA(k), clf())
+        rows.append({"features": "linear PCA", "k": k, "CV accuracy": cross_val_score(pipe, Xtr, ytr, cv=cv10).mean(), "test accuracy": pipe.fit(Xtr, ytr).score(Xte, yte)})
+    pipe = make_pipeline(StandardScaler(), clf())
+    rows.append({"features": "all 30 features", "k": 30, "CV accuracy": cross_val_score(pipe, Xtr, ytr, cv=cv10).mean(), "test accuracy": pipe.fit(Xtr, ytr).score(Xte, yte)})
+    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+    # (c) the limit gamma -> 0
+    Z = StandardScaler().fit_transform(Xtr)
+    sv2 = np.linalg.svd(Z - Z.mean(axis=0), compute_uv=False) ** 2
+    lin = PCA(3).fit_transform(Z)
+    med = np.median(np.sqrt(((Z[:, None, :] - Z[None, :, :]) ** 2).sum(-1))[np.triu_indices(len(Z), 1)])
+    print(f"\nmedian pairwise distance of the standardized training data {med:.2f} (median-heuristic gamma = {1 / (2 * med ** 2):.4f})")
+    rows = []
+    for g in [1e-1, 1e-2, 1e-3, 1e-4]:
+        kp = KernelPCA(3, kernel="rbf", gamma=g).fit(Z)
+        S = kp.transform(Z)
+        rows.append({"gamma": g, **{f"mu_{j + 1}/(2 gamma sigma_{j + 1}^2)": kp.eigenvalues_[j] / (2 * g * sv2[j]) for j in range(3)},
+                     "min |corr| with the PC scores": min(abs(np.corrcoef(S[:, j], lin[:, j])[0, 1]) for j in range(3))})
+    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.6g}"))
+
+
+solution_13_9()
+
+# %% [markdown]
+# For (a) and (b) the pipeline is scaler $\to$ kernel PCA $\to$ one global scale $\to$ logistic regression, with the first two steps fitted inside every fold. Cross-validated and test accuracy:
+#
+# | features | $k=2$ | $k=5$ | $k=10$ | $k=20$ |
+# |---|---|---|---|---|
+# | kernel PCA, $\gamma=10^{-4}$ | $0.9366$ / $0.9510$ | $0.9718$ / $0.9580$ | $0.9741$ / $0.9860$ | $0.9741$ / $0.9860$ |
+# | kernel PCA, $\gamma=10^{-3}$ | $0.9389$ / $0.9510$ | $0.9741$ / $0.9650$ | $0.9764$ / $0.9860$ | $0.9765$ / $0.9790$ |
+# | kernel PCA, $\gamma=10^{-2}$ | $0.9413$ / $0.9510$ | $0.9460$ / $0.9580$ | $0.9718$ / $0.9720$ | $0.9695$ / $0.9650$ |
+# | kernel PCA, $\gamma=10^{-1}$ | $0.8683$ / $0.8951$ | $0.9367$ / $0.9301$ | $0.9436$ / $0.9161$ | $0.9436$ / $0.9371$ |
+# | linear PCA | $0.9554$ / $0.9441$ | $0.9765$ / $0.9650$ | $0.9788$ / $0.9790$ | $0.9743$ / $0.9860$ |
+#
+# and all thirty features give $0.9743$ / $0.9860$. For (d): there is no gain. The best cross-validated accuracy of kernel PCA is $0.9765$ and that of linear PCA is $0.9788$, the one of the logistic regression on all the features $0.9743$: the differences are of the order of one image out of $426$, well inside the fold-to-fold variation. The Gaussian kernel with $\gamma\le10^{-3}$ is practically linear on these data (see (c)) and reproduces PCA; with $\gamma=10^{-1}$ the kernel is too local (the median squared distance of the standardized data is $6.42^2=41$, so a typical pair has $\gamma d^2\approx4$) and the accuracy drops to $0.94$; the median-heuristic value is $\gamma=0.0121$. On a data set that a linear model already separates ($0.974$), a nonlinear feature map has nothing to add, as in the Diabetes experiment of Section 13.9.5.
+#
+# For (c), the ratio $\mu_j/(2\gamma\sigma_j^2)$ for $j=1,2,3$ is $0.989$, $0.985$, $0.989$ for $\gamma=10^{-4}$, $0.897$, $0.873$, $0.905$ for $10^{-3}$, $0.445$, $0.410$, $0.594$ for $10^{-2}$ and $0.030$, $0.035$, $0.065$ for $10^{-1}$, and the smallest absolute correlation of the three kernel scores with the principal scores is $0.99993$, $0.9935$, $0.772$ and $0.401$. The limit of Section 13.9.3 is reached when $\gamma\,\lVert\mathbf{x}-\mathbf{x}'\rVert^2\ll1$ for *all* pairs, and with thirty standardized features, with outliers at much more than the median distance, this requires $\gamma\lesssim10^{-3}$: a much smaller value than on the Digits of the chapter, where the distances are shorter.
+
+# %%
+def solution_13_10():
+    from sklearn.base import BaseEstimator, TransformerMixin
+    from sklearn.cluster import KMeans
+    from sklearn.datasets import load_breast_cancer, load_wine
+    from sklearn.metrics import adjusted_rand_score
+    from sklearn.model_selection import RepeatedStratifiedKFold
+    from sklearn.neighbors import KNeighborsClassifier
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+
+    class ZCA(BaseEstimator, TransformerMixin):
+        """Regularized ZCA whitening: V (Lambda + eps I)^(-1/2) V^T (x - mean)."""
+        def __init__(self, eps=0.0):
+            self.eps = eps
+        def fit(self, X, y=None):
+            self.mean_ = X.mean(axis=0)
+            _, s, Vt = np.linalg.svd(X - self.mean_, full_matrices=False)
+            lam = s ** 2 / (len(X) - 1)
+            self.W_ = Vt.T @ np.diag((lam + self.eps) ** -0.5) @ Vt
+            return self
+        def transform(self, X):
+            return (X - self.mean_) @ self.W_
+
+    wine, bc = load_wine(), load_breast_cancer()
+    Xw = StandardScaler().fit_transform(wine.data)
+    Zw = ZCA(0.0).fit_transform(Xw)
+    print(f"(a) Wine, eps = 0: max |cov(transformed) - I| = {np.max(np.abs(np.cov(Zw.T) - np.eye(13))):.1e}")
+
+    eps_list = [0, 1e-3, 1e-2, 1e-1, 1, 10]
+    cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=3, random_state=SEED)
+    sigma = 0.3
+    rows = []
+    for eps in eps_list:
+        row = {"eps": eps}
+        for name, (X, y) in {"Wine": (wine.data, wine.target), "Breast Cancer": (bc.data, bc.target)}.items():
+            acc, acc_noisy = [], []
+            rng = np.random.default_rng(SEED)
+            for tr, te in cv.split(X, y):
+                pipe = make_pipeline(StandardScaler(), ZCA(eps), KNeighborsClassifier(5)).fit(X[tr], y[tr])
+                acc.append(pipe.score(X[te], y[te]))
+                # constructed noise, in standardized units, added to the validation images only
+                sc = pipe[0]
+                Xn = sc.inverse_transform(sc.transform(X[te]) + sigma * rng.normal(size=X[te].shape))
+                acc_noisy.append(pipe.score(Xn, y[te]))
+            row[f"{name} 5-NN"], row[f"{name} 5-NN, noisy"] = np.mean(acc), np.mean(acc_noisy)
+        row["Wine k-means ARI"] = adjusted_rand_score(wine.target, KMeans(3, n_init=10, random_state=SEED).fit_predict(ZCA(eps).fit_transform(Xw)))
+        rows.append(row)
+    df = pd.DataFrame(rows)
+    print(df.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+    print("\nloss caused by the noise (clean minus noisy 5-NN accuracy):")
+    for name in ["Wine", "Breast Cancer"]:
+        print(f"  {name:14s}" + ", ".join(f"eps = {e:g}: {a - b:.3f}" for e, a, b in zip(df['eps'], df[f'{name} 5-NN'], df[f'{name} 5-NN, noisy'])))
+    ev = np.linalg.eigvalsh(np.cov(Xw.T))[::-1]
+    print(f"\nWine, eigenvalues of the correlation matrix: largest {ev[0]:.2f}, smallest {ev[-1]:.3f}; Breast Cancer smallest: {np.linalg.eigvalsh(np.cov(StandardScaler().fit_transform(bc.data).T))[0]:.5f}")
+
+
+solution_13_10()
+
+# %% [markdown]
+# For (a), after the regularized ZCA transform with $\varepsilon=0$ the covariance of the standardized Wine data is the identity to $2\times10^{-15}$. For (b), the accuracy of $5$-NN (five folds, three repetitions) and the adjusted Rand index of $k$-means on Wine are
+#
+# | $\varepsilon$ | Wine 5-NN | Breast Cancer 5-NN | Wine $k$-means ARI |
+# |---|---|---|---|
+# | $0$ | $0.9306$ | $0.8149$ | $0.811$ |
+# | $10^{-3}$ | $0.9306$ | $0.8266$ | $0.811$ |
+# | $10^{-2}$ | $0.9307$ | $0.8477$ | $0.811$ |
+# | $10^{-1}$ | $0.9344$ | $0.8969$ | $0.871$ |
+# | $1$ | $0.9512$ | $0.9344$ | $0.899$ |
+# | $10$ | $0.9605$ | $0.9602$ | $0.898$ |
+#
+# The values for $\varepsilon=0$ are those of Section 13.6.6. For large $\varepsilon$ the transform tends to $\varepsilon^{-1/2}\mathbf{I}$ on the centered data, so that the data are the standardized ones up to a scale: $5$-NN reaches $0.9660$ and $0.9666$ and $k$-means $0.897$, the values for the standardized features of the chapter. The accuracy increases with $\varepsilon$ on the whole grid, and the best value is the limit: no amount of whitening beats plain standardization for distance-based methods on these data, and regularizing the whitening only removes part of the damage that it does.
+#
+# For (c), with constructed Gaussian noise of standard deviation $0.3$ (variance $0.09$ in every standardized direction) added to the validation images only, the loss of $5$-NN accuracy is $0.037$, $0.037$, $0.038$, $0.009$, $0.004$, $0.006$ on Wine and $0.365$, $0.192$, $0.021$, $0.005$, $-0.001$, $0.006$ on Breast Cancer for $\varepsilon=0,10^{-3},10^{-2},10^{-1},1,10$. In direction $j$ the whitened signal has variance $\lambda_j/(\lambda_j+\varepsilon)$ and the whitened noise $0.09/(\lambda_j+\varepsilon)$, so the ratio of noise to signal is $0.09/\lambda_j$ *whatever* $\varepsilon$: what $\varepsilon$ changes is the weight $1/(\lambda_j+\varepsilon)$ that the direction receives in the squared distance. The directions with $\lambda_j\ll0.09$ are mostly noise, and with $\varepsilon=0$ they receive the largest weights of all. The smallest eigenvalue of Breast Cancer is $0.00013$, three orders of magnitude below the noise variance: its direction is multiplied by $1/\sqrt{\lambda_j}\approx88$, so that the noise of standard deviation $0.3$ becomes a perturbation of about $26$ in that coordinate while the other whitened coordinates have unit variance, and the classifier is lost ($0.815\to0.449$ with noise). The loss disappears once $\varepsilon$ is of the order of the noise variance, which caps all the weights at $1/\varepsilon$ ($\varepsilon=0.1$: $0.005$). The smallest eigenvalue of Wine is $0.104$, just above the noise variance, and whitening hurts less there ($0.037$), with the same cure at $\varepsilon=0.1$. The rule of thumb is that the regularization should be at least as large as the variance of the noise in the weak directions.

@@ -193,6 +193,22 @@ In code, the data matrix is an array `X` of shape `(n, d)`, with one sample per 
 | $\mathrm{cut},\ \mathrm{vol},\ \mathrm{RatioCut},\ \mathrm{Ncut}$ | $\mathrm{cut}(A,\bar A)=\sum_{i\in A,j\in\bar A}w_{ij}$, the volume $\mathrm{vol}(A)=\sum_{i\in A}d_i$, and the two normalized cut criteria whose relaxations lead to the eigenvectors of $\mathbf{L}$ and $\mathbf{L}_{\mathrm{sym}}$ (Section 12.8.2, Proposition 12.16) |
 | $\mathbf{f},\ \mathbf{f}_l,\ \mathbf{f}_u$ | Function on the vertices of the graph, its values on the labeled and on the unlabeled vertices; the harmonic solution is $\mathbf{f}_u=\mathbf{L}_{uu}^{-1}\mathbf{W}_{ul}\mathbf{f}_l$ (equation (12.6), Proposition 12.17) |
 
+## Dimensionality reduction (Chapter 13)
+
+| Symbol | Meaning |
+|---|---|
+| $\mathbf{X}_c,\ \boldsymbol\mu$ | The data matrix with the mean $\boldsymbol\mu$ of the columns subtracted (centered), $n\times p$ |
+| $\sigma_j,\ \mathbf{u}_j,\ \mathbf{v}_j,\ r$ | Singular values in decreasing order, left and right singular vectors and rank of a matrix (Theorem 13.1); $\mathbf{X}_k=\sum_{j\le k}\sigma_j\mathbf{u}_j\mathbf{v}_j^\top$ is the truncated SVD, the best rank-$k$ approximation (Theorem 13.3). (The $\sigma$ without index is the noise standard deviation of Sections 13.4 and 13.6.7.) |
+| $\mathbf{A}^{+},\ \kappa(\mathbf{A})$ | Pseudo-inverse $\mathbf{V}\boldsymbol\Sigma^{+}\mathbf{U}^\top$ and condition number $\sigma_1/\sigma_r$ (Section 13.2.4) |
+| $\mathbf{S},\ \lambda_j,\ \mathbf{V}_k$ | Sample covariance matrix $\frac1{n-1}\mathbf{X}_c^\top\mathbf{X}_c$, its eigenvalues $\lambda_j=\sigma_j^2/(n-1)$ (the variances of the principal components) and the matrix of the first $k$ principal axes (Theorem 13.5) |
+| $z_j,\ \mathbf{z}$ | Score of an example on the $j$-th principal axis, $z_j=\mathbf{v}_j^\top(\mathbf{x}-\boldsymbol\mu)$, and the vector of the first $k$ scores. (Not the normalizer $Z_m$ of AdaBoost.) |
+| $\mathbf{W},\ \sigma^2$ | Loading matrix and isotropic noise variance of probabilistic PCA, $\mathbf{x}=\boldsymbol\mu+\mathbf{W}\mathbf{z}+\boldsymbol\varepsilon$ (Theorem 13.6). ($\mathbf{W}$ is not the adjacency matrix of Chapter 12.) |
+| $\gamma=p/n,\ \theta$ | Aspect ratio of the Marchenko–Pastur law (Theorem 13.7) and strength of a spike in the covariance $\mathbf{I}+\theta\mathbf{v}\mathbf{v}^\top$ (Section 13.4.3). ($\gamma$ is also the bandwidth of the Gaussian kernel, as in Chapter 9 and in Section 13.9: the two uses never meet.) |
+| $f_j$ | Filter factor of the $j$-th singular direction: $\sigma_j^2/(\sigma_j^2+\lambda)$ for ridge, $1$ or $0$ for PCR (Proposition 13.8) |
+| $\Theta,\ \rho,\ q$ | Principal angles between two subspaces (Davis–Kahan, Theorem 13.9); oversampling and number of power iterations of the randomized SVD (Section 13.8) |
+| $\mathbf{H},\ \tilde{\mathbf{K}},\ \mu_j,\ \mathbf{a}_j$ | Centering matrix $\mathbf{I}-\frac1n\mathbf{1}\mathbf{1}^\top$, centered Gram matrix $\mathbf{H}\mathbf{K}\mathbf{H}$ and its eigenvalues and unit eigenvectors (Theorem 13.10); $\mu_j/n$ is the variance of the $j$-th kernel principal component |
+| PRESS | Predictive residual sum of squares of the entry-wise cross-validation of the number of components (Section 13.5.2) |
+
 ## Probability
 
 | Symbol | Meaning |

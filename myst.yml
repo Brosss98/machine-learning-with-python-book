@@ -52,6 +52,7 @@ project:
     - title: "Part III — Unsupervised Learning"
       children:
         - file: chapters/ch12_clustering.ipynb
+        - file: chapters/ch13_dimensionality_reduction.ipynb
     - title: "Appendices"
       children:
         - file: appendices/appendix_c_solutions.ipynb
