@@ -1,90 +1,94 @@
 {
  "https://brosss98.github.io/machine-learning-with-python-book/": {
-  "lastmod": "2026-11-29",
-  "sha256": "c347e1e4bda92339faec0782f4a26165b00232c8eb5abc13fa7bc86a8a1978a3"
+  "lastmod": "2026-11-30",
+  "sha256": "62fd9769670155f48d69f4f3950a4ecf2bf3bdaab04ff1027789b5207e592402"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/appendix-c-solutions/": {
-  "lastmod": "2026-11-29",
-  "sha256": "b3161ddd09b357e47a2a2618151616ec35ae38d858421d77191950afe1b66cf2"
+  "lastmod": "2026-11-30",
+  "sha256": "82a8e2a6bbbaea7b445037d8caccefe47420912a8d922a117bfe7cf9cd19d650"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch01-setup-guide/": {
-  "lastmod": "2026-11-29",
-  "sha256": "30de6e1b8abe87a09830fceaf400d11942435dbb162dd5cfa119de3ee9e9ae95"
+  "lastmod": "2026-11-30",
+  "sha256": "28ee6af67a64f2e67a2458beccfd0d39a8cebe03f3f45ebd421466e58446e6db"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch01-what-is-machine-learning/": {
-  "lastmod": "2026-11-29",
-  "sha256": "260819715caf317a9f1ba4de2cb3c40d6342de9aa420211b1867a0452103e008"
+  "lastmod": "2026-11-30",
+  "sha256": "312d26a6e2dae3558e5d821d1d840b2f1e4098f36f2d7187e7f9ea685e884ca3"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch02-python-math-toolkit/": {
-  "lastmod": "2026-11-29",
-  "sha256": "24c9d41f0c5961937c3d6878f04d35e5bd03cef4e017ba9c3d7048208442ef22"
+  "lastmod": "2026-11-30",
+  "sha256": "e63f9d3937838a4c1e9a18ff92388672a354f993b8a36901f7f12425fc8d4fa4"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch03-statistical-learning-theory/": {
-  "lastmod": "2026-11-29",
-  "sha256": "5d60fb948ccc76dadb3b44a199e8d1170855f5db0b827b4bc8e8477b26d7b732"
+  "lastmod": "2026-11-30",
+  "sha256": "dd52ef7fe45018cc8a51891b0ad239900709d41a71e046930bafe10bf4475466"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch04-local-methods-knn-bias-variance/": {
-  "lastmod": "2026-11-29",
-  "sha256": "eae503ed73b9871452d5790464c689c1c9ed61f0075adb814bcba8ea090b38c8"
+  "lastmod": "2026-11-30",
+  "sha256": "b919b6e2b4dc2972d3747c8acbc834701088374db22906c8b7d361d0f4809ffd"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch05-model-evaluation-cv-tuning/": {
-  "lastmod": "2026-11-29",
-  "sha256": "24f799177b34d6e9966e70f5c280fde32fcd75d9c71247369ca953c7b184ede0"
+  "lastmod": "2026-11-30",
+  "sha256": "9dc7f9e308adb7c6688e76564e4d103635dd8d228e3a9d06d6081b9d5dff0944"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch06-linear-models-regularization/": {
-  "lastmod": "2026-11-29",
-  "sha256": "ba2692c06aacafd5dc34eb4916517c56102e8e8cb316f4fd1eeb5ceba2d85f20"
+  "lastmod": "2026-11-30",
+  "sha256": "de98ea44b5daeceeab85d43e8beb99f9136f56ffed01450f4ee893114d7472da"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch07-optimization-gd-sgd/": {
-  "lastmod": "2026-11-29",
-  "sha256": "0d59547eefd56c05c46046c4ff6fc3aa5a221eba8fdd49ac7a150fc915217988"
+  "lastmod": "2026-11-30",
+  "sha256": "f33bfecd61e181494810fb7110939acd3de2f4117b88b70b1a32cece7258eca9"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch08-support-vector-machines/": {
-  "lastmod": "2026-11-29",
-  "sha256": "0c63770f44859a0a7c97042d2fab496b01ee9e78fe1c17d8f482faa99b346221"
+  "lastmod": "2026-11-30",
+  "sha256": "e11fb8d6d2b7885962880d19fec811ab4dcaf9d85dade0300467d231f73010d4"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch09-kernels-representer-theorem/": {
-  "lastmod": "2026-11-29",
-  "sha256": "1d6bb8e14f8372ab4c72c71676c4a1994460cc7ea773854b716a55e8380a0965"
+  "lastmod": "2026-11-30",
+  "sha256": "776384f9d784b2c8e65bfa7f6b74beca369061a00e149c3983c8611ce1ddc0f5"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch10-sparsity-feature-selection/": {
-  "lastmod": "2026-11-29",
-  "sha256": "7493586a00e3acb783a6291b285645fed324b3d174b3869974a9bd47bfe293af"
+  "lastmod": "2026-11-30",
+  "sha256": "7ada15cb2cb2f7aee911420c5a2505fe0e1607472f7479f96108325b4ec298be"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch11-decision-trees-ensembles/": {
-  "lastmod": "2026-11-29",
-  "sha256": "29296eba24b68ec8a3ac5a911266623d99cb5ece5f58fdb8a8cf1065e0421838"
+  "lastmod": "2026-11-30",
+  "sha256": "ab668121eae9c9c7f41fbd1d01fe3a1865d20ee87e087e8ff8fd69797f984870"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch12-clustering/": {
-  "lastmod": "2026-11-29",
-  "sha256": "16cf436f09133b851010fba1d1f8ebab7c449684bf2773255b3dfc926c67b68a"
+  "lastmod": "2026-11-30",
+  "sha256": "2f4da3b825e10135b8cb5572f34abd06305d1056a2e857d86a212910c74f084e"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch13-dimensionality-reduction/": {
-  "lastmod": "2026-11-29",
-  "sha256": "917fa444e4f2eb58a74520c738d40ce05e606034d79dec33ae0b312e89ccceff"
+  "lastmod": "2026-11-30",
+  "sha256": "d56116c003e1c02fed673e4d38e19813df0ea0aaecbb5fbc15f4cecc95b91585"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch14-neural-network-fundamentals/": {
-  "lastmod": "2026-11-29",
-  "sha256": "3d0f13d28cf3b083a6fab3a5db5d482b4d522b6140902abc6e6140b8d7ff537a"
+  "lastmod": "2026-11-30",
+  "sha256": "9704ed14bb91da04c9d96b0e24a69e8643d54c221d9134f92eb4354a5342af4a"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/ch15-training-deep-networks/": {
-  "lastmod": "2026-11-29",
-  "sha256": "68f78d9415e4fe82a86ab2984e560963fad19e232903a7587b458b9d3478089c"
+  "lastmod": "2026-11-30",
+  "sha256": "8c32db565bcce69f3623bb9511e865bc9ff73f0fca0648b2fdcc60528c96d53c"
+ },
+ "https://brosss98.github.io/machine-learning-with-python-book/ch16-cnns-convolution-architectures/": {
+  "lastmod": "2026-11-30",
+  "sha256": "26c24143cef099118d0f7cd1d381ad87c9eb58f3cf51df326ddf406260a9664e"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/copyright/": {
-  "lastmod": "2026-11-29",
-  "sha256": "66d4c03725e420c5552c078b2930938029c0e5216eac09c4ab9a009b05264bbb"
+  "lastmod": "2026-11-30",
+  "sha256": "30166683539ca65620c73d75c6f39463b15db8fe2a9fece391250fba83b8d2a0"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/how-to-use/": {
-  "lastmod": "2026-11-29",
-  "sha256": "fcd20640f3bb6cd5639c3b4b2b01e1981f5c172938c6599f664b41c7d500e2e1"
+  "lastmod": "2026-11-30",
+  "sha256": "8e3cc074d95e445842a6a50a8afcf2827a21ab58f6c82c1c69450689d4ce4a8f"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/notation/": {
-  "lastmod": "2026-11-29",
-  "sha256": "2f0af25151080848da1deb66b0bb0b1b72b4bd5f5aa07729ed0db736f177e94e"
+  "lastmod": "2026-11-30",
+  "sha256": "bd3b3f4b112c99d44fdbc4c9fdbdba6abcb4fbdca52d48b133b03ce4660ae26a"
  },
  "https://brosss98.github.io/machine-learning-with-python-book/preface/": {
-  "lastmod": "2026-11-29",
-  "sha256": "cd0ccc7b888ee7e2e7f6025dbd1db17e3cc05f91d6fdb7fbc5cef07af9011761"
+  "lastmod": "2026-11-30",
+  "sha256": "5efdbf79686551e3ef8b38135069839b7c7857d5a9a1db511a0ff5d4a2d34d8b"
  }
 }

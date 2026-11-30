@@ -4945,3 +4945,734 @@ solution_15_10()
 # For (b), batch normalization fails at the batch size $4$ and layer normalization, whose statistics are computed over the $64$ features of each example, does not ($0.967$ at the same batch size). With four examples the means and the variances of a column are very noisy, and the gradient through the normalization is the one of Exercise 15.6, with $m-2=2$ directions per column. A further plausible contribution is the mismatch between the running averages used at test time, collected over noisy batches, and the training statistics; this experiment does not isolate it. At the batch sizes $16$ and $32$ batch normalization is not better than no normalization on this network of $8$ layers ($0.970$ against $0.968$ at $16$, $0.962$ against $0.967$ at $32$), and at $128$ it is worse ($0.940$ against $0.962$).
 #
 # For (c), the batch size is confounded with the **number of updates**. With $1077$ images and $40$ epochs the batch size $4$ makes $\approx10{,}800$ updates, $16$ makes $\approx2700$, $32$ makes $1360$ and $128$ makes $360$. The improvement of the unnormalized network with smaller batches, and the poor result of batch normalization at $128$ (a selected epoch of $34.7$ of $40$, near the end of the training), can be, at least in part, a matter of the number of steps. The confound is removed by fixing the number of *updates* instead of the number of epochs (the epochs are then proportional to the batch size), or by scaling the learning rate with the batch size (Section 7.6.3), and by repeating the comparison.
+
+# %% [markdown]
+# ## C.16 Chapter 16 — Convolutional Networks I: Convolution and Architectures
+#
+# The manual exercises 16.1 to 16.6 have a numerical check in NumPy (the functions `solution_16_1()` to `solution_16_6()`, which use the functions of Sections 16.3 to 16.6 copied in the next cell). The computational exercises 16.7 to 16.10 train convolutional networks on Fashion-MNIST on `DEVICE`; the numbers quoted in the comments come from one execution on an NVIDIA RTX 4060 Ti, and a re-execution on a GPU changes the last digits (Section 16.12), not the conclusions. The whole section takes about $15$ minutes on that GPU.
+
+# %%
+from scipy import signal
+
+
+def out_size(n, k, p=0, s=1, d=1):
+    """Equation (16.3)."""
+    return (n + 2 * p - d * (k - 1) - 1) // s + 1
+
+
+def conv2d_naive(x, W, b, p=0, s=1, d=1, pad_mode="constant"):
+    """Equation (16.2) with loops. x: (N, C, H, Wd); W: (O, C, kh, kw); b: (O,)."""
+    N, C, H, Wd = x.shape
+    O, _, kh, kw = W.shape
+    xp = np.pad(x, ((0, 0), (0, 0), (p, p), (p, p)), mode=pad_mode)
+    Ho, Wo = out_size(H, kh, p, s, d), out_size(Wd, kw, p, s, d)
+    y = np.zeros((N, O, Ho, Wo))
+    for n in range(N):
+        for o in range(O):
+            for i in range(Ho):
+                for j in range(Wo):
+                    acc = b[o]
+                    for c in range(C):
+                        for a in range(kh):
+                            for bb in range(kw):
+                                acc += W[o, c, a, bb] * xp[n, c, s * i + d * a, s * j + d * bb]
+                    y[n, o, i, j] = acc
+    return y
+
+
+def im2col(x, kh, kw, p=0, s=1, d=1, pad_mode="constant"):
+    """Patches of the padded image as columns: (N, C*kh*kw, Ho*Wo). The order of the rows is (channel, row, column), that of W.reshape(O, -1)."""
+    N, C, H, Wd = x.shape
+    xp = np.pad(x, ((0, 0), (0, 0), (p, p), (p, p)), mode=pad_mode)
+    Ho, Wo = out_size(H, kh, p, s, d), out_size(Wd, kw, p, s, d)
+    cols = np.empty((N, C, kh, kw, Ho, Wo), dtype=x.dtype)
+    for a in range(kh):
+        for bb in range(kw):
+            cols[:, :, a, bb] = xp[:, :, a * d: a * d + s * Ho: s, bb * d: bb * d + s * Wo: s]
+    return cols.reshape(N, C * kh * kw, Ho * Wo), (Ho, Wo)
+
+
+def conv2d(x, W, b, p=0, s=1, d=1, pad_mode="constant"):
+    """The same convolution as a matrix product."""
+    O, C, kh, kw = W.shape
+    cols, (Ho, Wo) = im2col(x, kh, kw, p, s, d, pad_mode)
+    y = np.matmul(W.reshape(O, -1), cols) + b[None, :, None]
+    return y.reshape(x.shape[0], O, Ho, Wo)
+
+
+def circ_conv(x, W, b):
+    """A 'same' convolution with a periodic padding (stride 1, odd filter)."""
+    return conv2d(x, W, b, p=(W.shape[-1] - 1) // 2, pad_mode="wrap")
+
+
+def shift(x, u, v):
+    return np.roll(x, (u, v), axis=(-2, -1))
+
+
+def commutant(H, Wd):
+    """Dimension of the matrices commuting with both translations, and the largest violation of (16.5) on a random element of that space."""
+    N = H * Wd
+
+    def shift_matrix(u, v):
+        P = np.zeros((N, N))
+        for i in range(H):
+            for j in range(Wd):
+                P[((i + u) % H) * Wd + (j + v) % Wd, i * Wd + j] = 1
+        return P
+
+    I = np.eye(N)
+    M = np.vstack([np.kron(I, P) - np.kron(P.T, I) for P in (shift_matrix(1, 0), shift_matrix(0, 1))])      # vec(PA - AP) = (I x P - P^T x I) vec(A)
+    _, sv, Vt = np.linalg.svd(M, full_matrices=True)
+    null = Vt[np.sum(sv > 1e-9):]
+    A = (np.random.default_rng(0).standard_normal(len(null)) @ null).reshape(N, N, order="F")
+    viol = max(abs(A[i * Wd + j, ip * Wd + jp] - A[((i - ip) % H) * Wd + (j - jp) % Wd, 0]) for i in range(H) for j in range(Wd) for ip in range(H) for jp in range(Wd))
+    return len(null), viol
+
+
+def receptive_field(layers):
+    """layers: list of (kernel, stride, dilation). Returns [(r_l, j_l)] for l = 1..L, equation (16.6)."""
+    r, j, out = 1, 1, []
+    for k, s, d in layers:
+        r = r + d * (k - 1) * j
+        j = j * s
+        out.append((r, j))
+    return out
+
+
+def col2im(cols, shape, kh, kw, p=0, s=1, d=1):
+    """The adjoint of im2col: sum the patches back to the (unpadded) image positions they were copied from."""
+    N, C, H, Wd = shape
+    Ho, Wo = out_size(H, kh, p, s, d), out_size(Wd, kw, p, s, d)
+    cols = cols.reshape(N, C, kh, kw, Ho, Wo)
+    xp = np.zeros((N, C, H + 2 * p, Wd + 2 * p))
+    for a in range(kh):
+        for bb in range(kw):
+            xp[:, :, a * d: a * d + s * Ho: s, bb * d: bb * d + s * Wo: s] += cols[:, :, a, bb]
+    return xp[:, :, p:p + H, p:p + Wd]
+
+
+def conv_forward(x, W, b, p=0, s=1, d=1):
+    O, C, kh, kw = W.shape
+    cols, (Ho, Wo) = im2col(x, kh, kw, p, s, d)
+    y = (np.matmul(W.reshape(O, -1), cols) + b[None, :, None]).reshape(x.shape[0], O, Ho, Wo)
+    return y, (x.shape, cols, W, p, s, d)
+
+
+def conv_backward(G, cache):
+    """Equation (16.9): the gradients with respect to the input, the weights and the bias."""
+    xshape, cols, W, p, s, d = cache
+    O, C, kh, kw = W.shape
+    Gm = G.reshape(G.shape[0], O, -1)
+    dW = np.einsum("nol,nkl->ok", Gm, cols).reshape(W.shape)
+    db = Gm.sum(axis=(0, 2))
+    dx = col2im(np.einsum("ok,nol->nkl", W.reshape(O, -1), Gm), xshape, kh, kw, p, s, d)
+    return dx, dW, db
+
+
+def maxpool_forward(x, k=2):
+    N, C, H, Wd = x.shape
+    Ho, Wo = H // k, Wd // k
+    win = x[:, :, :Ho * k, :Wo * k].reshape(N, C, Ho, k, Wo, k).transpose(0, 1, 2, 4, 3, 5).reshape(N, C, Ho, Wo, k * k)
+    idx = win.argmax(axis=-1)
+    return np.take_along_axis(win, idx[..., None], axis=-1)[..., 0], (x.shape, idx, k)
+
+
+def maxpool_backward(G, cache):
+    xshape, idx, k = cache
+    N, C, Ho, Wo = G.shape
+    scattered = np.zeros((N, C, Ho, Wo, k * k))
+    np.put_along_axis(scattered, idx[..., None], G[..., None], axis=-1)
+    dx = np.zeros(xshape)
+    dx[:, :, :Ho * k, :Wo * k] = scattered.reshape(N, C, Ho, Wo, k, k).transpose(0, 1, 2, 4, 3, 5).reshape(N, C, Ho * k, Wo * k)
+    return dx
+
+
+def num_grad(f, x, eps=1e-6):
+    g = np.zeros_like(x)
+    for idx in np.ndindex(*x.shape):
+        old = x[idx]
+        x[idx] = old + eps; fp = f()
+        x[idx] = old - eps; fm = f()
+        x[idx] = old
+        g[idx] = (fp - fm) / (2 * eps)
+    return g
+
+# %% [markdown]
+# ### Manual exercises
+#
+# **Solution 16.1 — Arithmetic of a stack.**
+#
+# The sizes follow (16.3), $n_\mathrm{out}=\lfloor(n+2p-d(k-1)-1)/s\rfloor+1$. The first convolution keeps $32\times32$ ($p=2$, $k=5$); the pooling gives $16\times16$; the stride-2 convolution gives $\lfloor(16+2-2-1)/2\rfloor+1=8$; the dilated one, with the effective extent $d(k-1)+1=5$ and the padding $2$, keeps $8\times8$. The parameters are $O(Ck^2+1)$ and the multiply–adds $OCk^2H_\mathrm{out}W_\mathrm{out}$:
+#
+# | layer | output | parameters | multiply–adds | receptive field | jump |
+# |---|---|---|---|---|---|
+# | $5\times5$, $16$ filters, $p=2$ | $16\times32\times32$ | $16(3\cdot25+1)=1216$ | $16\cdot3\cdot25\cdot1024=1{,}228{,}800$ | $5$ | $1$ |
+# | max pooling $2\times2$ | $16\times16\times16$ | $0$ | $0$ | $6$ | $2$ |
+# | $3\times3$, $64$ filters, $s=2$, $p=1$ | $64\times8\times8$ | $64(16\cdot9+1)=9280$ | $64\cdot16\cdot9\cdot64=589{,}824$ | $10$ | $4$ |
+# | $3\times3$, $64$ filters, $d=2$, $p=2$ | $64\times8\times8$ | $64(64\cdot9+1)=36{,}928$ | $64\cdot64\cdot9\cdot64=2{,}359{,}296$ | $26$ | $4$ |
+# | global average and linear | $10$ | $64\cdot10+10=650$ | $640$ | | |
+#
+# The receptive field is $r_l=r_{l-1}+d_l(k_l-1)j_{l-1}$ and $j_l=j_{l-1}s_l$ (16.6): $5$; the pooling adds $(2-1)\cdot1$ to give $6$ and doubles the jump; the stride-2 convolution adds $(3-1)\cdot2=4$ to give $10$ and the jump becomes $4$; the dilated one adds $2\cdot(3-1)\cdot4=16$ to give $26$. The totals are $48{,}074$ parameters and $4{,}178{,}560$ multiply–adds. The dilated layer is the most expensive in parameters and in multiply–adds ($2.36$ million, $56\%$ of the total) although its receptive field is the largest only because of the dilation, which costs nothing.
+
+# %%
+def solution_16_1():
+    """Layer arithmetic of a small stack on a 3 x 32 x 32 image: sizes, parameters, multiply-adds, receptive field."""
+    layers = [("conv 5x5, 16, pad 2", dict(op="conv", cin=3, cout=16, k=5, s=1, p=2, d=1)),
+              ("max pooling 2x2", dict(op="pool", k=2)),
+              ("conv 3x3, 64, stride 2, pad 1", dict(op="conv", cin=16, cout=64, k=3, s=2, p=1, d=1)),
+              ("conv 3x3, 64, dilation 2, pad 2", dict(op="conv", cin=64, cout=64, k=3, s=1, p=2, d=2))]
+    c, h, rows, axis = 3, 32, [], []
+    for name, L in layers:
+        if L["op"] == "conv":
+            ho = out_size(h, L["k"], L["p"], L["s"], L["d"])
+            params = L["cout"] * (L["cin"] * L["k"] ** 2 + 1); macs = L["cout"] * L["cin"] * L["k"] ** 2 * ho * ho
+            c, h = L["cout"], ho; axis.append((L["k"], L["s"], L["d"]))
+        else:
+            h //= L["k"]; params = macs = 0; axis.append((L["k"], L["k"], 1))
+        rows.append({"layer": name, "output": (c, h, h), "parameters": params, "multiply-adds": macs, "receptive field": receptive_field(axis)[-1][0], "jump": receptive_field(axis)[-1][1]})
+    rows.append({"layer": "global average + linear 64 -> 10", "output": (10,), "parameters": 64 * 10 + 10, "multiply-adds": 640, "receptive field": "", "jump": ""})
+    print(pd.DataFrame(rows).to_string(index=False))
+    print("total parameters:", sum(r["parameters"] for r in rows), "| total multiply-adds:", sum(r["multiply-adds"] for r in rows))
+
+
+solution_16_1()
+
+# %% [markdown]
+# **Solution 16.2 — Dilation.**
+#
+# (a) A dilated filter with dilation $d$ reads the input at the offsets $d\,a$, $a=0,\dots,k-1$ (equation 16.2). It is therefore the filter of size $d(k-1)+1$ that has the weight $w[a]$ at the position $da$ and zero elsewhere: for $d=2$, $k=3$ the $5\times5$ filter with the nine weights at the even rows and columns. The two layers give the same output (the largest difference is $0$ in the check below).
+#
+# (b) By (16.6), layer $l$ with the dilation $2^{l-1}$ adds $2\cdot2^{l-1}$ (stride $1$, so $j=1$): $r_L=1+2(1+2+\dots+2^{L-1})=2^{L+1}-1$. The receptive fields after each of the four layers are $3,7,15,31$. Ordinary layers add $2$ each, so $2^L-1$ of them are needed: $15$ for $L=4$.
+#
+# (c) With $C=32$ and no biases the dilated stack of four layers has $4\cdot9\cdot32^2=36{,}864$ weights, the ordinary stack of $15$ layers $138{,}240$ ($3.75$ times more), and one $31\times31$ convolution $961\cdot32^2=984{,}064$ ($26.7$ times more). The dilated stack gets an exponentially growing field from a linearly growing number of weights, at the price of a sparse sampling of the input.
+
+# %%
+def solution_16_2():
+    """Dilated convolutions: the kernel with holes, and the receptive field of a stack with dilations 1, 2, 4, 8."""
+    rng = np.random.default_rng(0)
+    x = rng.standard_normal((2, 3, 20, 20)); W = rng.standard_normal((4, 3, 3, 3)); b = rng.standard_normal(4)
+    y1 = conv_forward(x, W, b, p=2, d=2)[0]
+    W5 = np.zeros((4, 3, 5, 5)); W5[:, :, ::2, ::2] = W
+    y2 = conv_forward(x, W5, b, p=2, d=1)[0]
+    print("dilated 3x3 (d=2) equals the 5x5 kernel with zeros between the weights:", np.abs(y1 - y2).max())
+    dil = receptive_field([(3, 1, 1), (3, 1, 2), (3, 1, 4), (3, 1, 8)])
+    plain = receptive_field([(3, 1, 1)] * 15)
+    C = 32
+    print("receptive field after each dilated layer:", [r for r, j in dil], "| plain stack of 15 layers:", plain[-1][0])
+    print(f"weights without biases, C = {C}: dilated stack of 4 layers {4 * 9 * C * C:,}, plain stack of 15 layers {15 * 9 * C * C:,}, one 31 x 31 convolution {31 * 31 * C * C:,}")
+
+
+solution_16_2()
+
+# %% [markdown]
+# **Solution 16.3 — Two more backward passes.**
+#
+# (a) The output is $y[i,j]=\frac14\sum_{a,b\in\{0,1\}}x[2i+a,2j+b]$, so that $\partial y[i,j]/\partial x[2i+a,2j+b]=\frac14$ and the gradient is the incoming gradient $G[i,j]$ divided by $4$ and copied to the four pixels of the window: `np.repeat(np.repeat(G, 2, 0), 2, 1) / 4`. No pixel is in two windows, so there is no sum.
+#
+# (b) A depthwise convolution is $y[c,i,j]=b_c+\sum_{a,b}W[c,a,b]\,x[c,i+a,j+b]$ (with the padding): the channels do not interact, so Proposition 16.7 applies to each channel with $C=O=1$: $\partial J/\partial W[c,a,b]=\sum_{n,i,j}G[n,c,i,j]\,x_\mathrm{pad}[n,c,i+a,j+b]$, $\partial J/\partial b_c=\sum_{n,i,j}G[n,c,i,j]$, and the gradient with respect to the input is the full correlation of $G[n,c]$ with the flipped filter of the channel $c$ (16.8). The weight tensor has the shape $(C,k,k)$ instead of $(O,C,k,k)$.
+#
+# (c) The check applies `conv_forward` and `conv_backward` to each channel and compares with central differences, as in Section 16.6.
+
+# %%
+def solution_16_3():
+    """Backward pass of average pooling and of a depthwise convolution, checked against central differences."""
+    rng = np.random.default_rng(1)
+    def avgpool_f(x, k=2):
+        n, c, h, w = x.shape
+        return x.reshape(n, c, h // k, k, w // k, k).mean(axis=(3, 5))
+    def avgpool_b(G, k=2):
+        return np.repeat(np.repeat(G, k, axis=2), k, axis=3) / k ** 2
+    def dw_f(x, W, b, p=1):
+        return np.concatenate([conv_forward(x[:, c:c + 1], W[c:c + 1, None], b[c:c + 1], p=p)[0] for c in range(x.shape[1])], axis=1)
+    def dw_b(x, W, b, G, p=1):
+        gx, gW, gb = [], [], []
+        for c in range(x.shape[1]):
+            _, cache = conv_forward(x[:, c:c + 1], W[c:c + 1, None], b[c:c + 1], p=p)
+            a, bb, cc = conv_backward(G[:, c:c + 1], cache)
+            gx.append(a); gW.append(bb[:, 0]); gb.append(cc)
+        return np.concatenate(gx, axis=1), np.concatenate(gW, axis=0), np.concatenate(gb)
+    x = rng.standard_normal((2, 3, 6, 6)); W = rng.standard_normal((3, 3, 3)); b = rng.standard_normal(3)
+    R = rng.standard_normal((2, 3, 3, 3)); R2 = rng.standard_normal((2, 3, 6, 6))
+    gx = avgpool_b(R)
+    print("average pooling, gradient with respect to the input:", np.abs(gx - num_grad(lambda: (avgpool_f(x) * R).sum(), x)).max())
+    gx, gW, gb = dw_b(x, W, b, R2)
+    f = lambda: (dw_f(x, W, b) * R2).sum()
+    print("depthwise convolution, errors of the gradients (input, weights, biases):", np.abs(gx - num_grad(f, x)).max(), np.abs(gW - num_grad(f, W)).max(), np.abs(gb - num_grad(f, b)).max())
+    print("shapes of the weight tensor: depthwise", W.shape, "| standard convolution with 3 input and 3 output channels would have", (3, 3, 3, 3))
+
+
+solution_16_3()
+
+# %% [markdown]
+# The error of the average pooling is $2\times10^{-10}$ and those of the depthwise convolution are $7\times10^{-9}$ (input), $1\times10^{-8}$ (weights) and $3\times10^{-9}$ (bias), which is the accuracy of the central differences of Section 16.6.
+#
+# **Solution 16.4 — Commuting with translations and with the mirror image.**
+#
+# (a) The circular convolution with the kernel $a$ is $\mathbf{A}=\sum_{m,n}a[m,n]\,\mathbf{S}_1^m\mathbf{S}_2^n$. The mirror image $\mathbf{M}$ commutes with the vertical translation, $\mathbf{M}\mathbf{S}_1\mathbf{M}^{-1}=\mathbf{S}_1$, and reverses the horizontal one, $\mathbf{M}\mathbf{S}_2\mathbf{M}^{-1}=\mathbf{S}_2^{-1}$. Therefore $\mathbf{M}\mathbf{A}\mathbf{M}^{-1}=\sum a[m,n]\,\mathbf{S}_1^m\mathbf{S}_2^{-n}$ is the circular convolution with the kernel $\tilde a[m,n]=a[m,-n\bmod W]$. A circular convolution is determined by its kernel ($\mathbf{A}\mathbf{e}_{0,0}=a$, Theorem 16.5), so $\mathbf{A}$ commutes with $\mathbf{M}$ if and only if $\tilde a=a$.
+#
+# (b) The commutant of the translations and of $\mathbf{M}$ is therefore the set of the circular convolutions with a kernel that is symmetric in the columns. In each of the $H$ rows the columns $j$ and $-j\bmod W$ are tied, which leaves $\lfloor W/2\rfloor+1$ free values (the columns $j=0,\dots,\lfloor W/2\rfloor$): the dimension is $H(\lfloor W/2\rfloor+1)$, for $H=W=6$ equal to $24$, against $36$ for the translations alone. The check below finds $24$ as the rank deficiency of the constraints, that the circulant matrix of a generic kernel does not commute with $\mathbf{M}$, and that that of a symmetric kernel does.
+#
+# (c) For a convolutional layer, the layer $\mathbf{x}\mapsto\mathbf{x}\star\mathbf{w}$ with an odd filter and the same padding satisfies $(\mathbf{M}\mathbf{x})\star\mathbf{w}=\mathbf{M}(\mathbf{x}\star\tilde{\mathbf{w}})$, with the mirrored filter $\tilde{\mathbf{w}}$. The layer treats an image and its mirror image alike if and only if $\mathbf{w}=\tilde{\mathbf{w}}$: for a $3\times3$ filter $w[a,0]=w[a,2]$, which leaves $3\cdot2=6$ free weights instead of $9$. The filters that the network of Figure 16.4 learned are not of this form, because nothing in the training asks for it, and the mirror augmentation of Section 16.11 teaches the network the symmetry approximately, from the data, instead of building it in.
+
+# %%
+def solution_16_4():
+    """Dimension of the space of linear maps that commute with all periodic translations, and with the mirror too."""
+    for H, Wd in [(3, 3), (4, 4), (3, 4), (5, 5)]:
+        dim, viol = commutant(H, Wd)
+        print(f"{H} x {Wd} images: dimension of the commutant {dim} (= H W = {H * Wd}); all linear maps: {(H * Wd) ** 2}; violation of (16.5): {viol:.1e}")
+    n = 6
+    rng = np.random.default_rng(0)
+    def circulant(a):
+        return np.array([[a[(i - k) % n, (j - l) % n] for k in range(n) for l in range(n)] for i in range(n) for j in range(n)])
+    M = np.array([[1.0 if (k == i and l == (-j) % n) else 0.0 for k in range(n) for l in range(n)] for i in range(n) for j in range(n)])
+    a = rng.standard_normal((n, n)); a_sym = (a + a[:, (-np.arange(n)) % n]) / 2
+    print(f"n = {n}: circulant of a generic kernel commutes with the mirror: {np.allclose(circulant(a) @ M, M @ circulant(a))}; of a mirror-symmetric kernel: {np.allclose(circulant(a_sym) @ M, M @ circulant(a_sym))}")
+    cons = []
+    for i in range(n):
+        for j in range(n):
+            e = np.zeros((n, n)); e[i, j] = 1; e[i, (-j) % n] -= 1
+            cons.append(e.ravel())
+    print(f"dimension of the mirror-symmetric kernels: {n * n - np.linalg.matrix_rank(np.array(cons))} (= n (n // 2 + 1) = {n * (n // 2 + 1)})")
+
+
+solution_16_4()
+
+# %% [markdown]
+# **Solution 16.5 — A bias before a batch normalization.**
+#
+# (a) Let $z$ be the output of the convolution without the bias. With the bias, the channel $o$ is $z+b_o$ at every position; its mean over the batch and the positions is $\mu+b_o$ and its variance is that of $z$. The normalized value $(z+b_o-\mu-b_o)/\sqrt{\sigma^2+\varepsilon}$ does not depend on $b_o$, and neither does the output of the layer. The loss is therefore a function of the network that does not depend on $\mathbf{b}$, and its gradient with respect to $\mathbf{b}$ is exactly zero (the backward pass of the batch normalization removes the mean of the incoming gradient, and the gradient of a bias is the sum over the positions). In the check, the outputs with a bias of standard deviation $3$ and with no bias differ by $2\times10^{-15}$, and a central difference of the loss with respect to the bias is $2\times10^{-8}$, the accuracy of the central differences.
+#
+# (b) The four convolutions of the reference network of Section 16.8.3 have $32$, $32$, $64$ and $64$ filters, so that $32+32+64+64=192$ of the $66{,}026$ parameters are redundant ($0.3\%$). `nn.Conv2d(..., bias=False)` removes them, as the convolutions of ResNet do.
+#
+# (c) Yes, once the running mean has converged. The running mean is an average of the batch means of $z+b_o$, so that it contains the bias and the evaluation also subtracts it. (During the first iterations the running mean is still near its initial value $0$ and the bias is not yet cancelled.)
+
+# %%
+def solution_16_5():
+    """A bias before batch normalization is redundant."""
+    rng = np.random.default_rng(2)
+    x = rng.standard_normal((16, 3, 8, 8)); W = rng.standard_normal((5, 3, 3, 3)); b = rng.standard_normal(5) * 3
+    def bn(z, gamma, beta, eps=1e-5):
+        m = z.mean(axis=(0, 2, 3), keepdims=True); v = z.var(axis=(0, 2, 3), keepdims=True)
+        return gamma[None, :, None, None] * (z - m) / np.sqrt(v + eps) + beta[None, :, None, None]
+    gamma, beta = rng.standard_normal(5), rng.standard_normal(5)
+    out_b = bn(conv_forward(x, W, b, p=1)[0], gamma, beta)
+    out_0 = bn(conv_forward(x, W, np.zeros(5), p=1)[0], gamma, beta)
+    print("largest difference of the outputs with and without the bias:", np.abs(out_b - out_0).max())
+    R = rng.standard_normal(out_b.shape)
+    g = num_grad(lambda: (bn(conv_forward(x, W, b, p=1)[0], gamma, beta) * R).sum(), b)
+    print("gradient with respect to the bias (central differences):", np.abs(g).max())
+    print("redundant parameters of the reference network of Section 16.8.3 (4 convolutions with 32, 32, 64, 64 filters):", 32 + 32 + 64 + 64)
+
+
+solution_16_5()
+
+# %% [markdown]
+# **Solution 16.6 — Convolutions that are dense layers.**
+#
+# (a) With $k_h=k_w=1$ and no padding, (16.2) reads $y[o,i,j]=b_o+\sum_cW[o,c,0,0]\,x[c,i,j]$: at every position $(i,j)$ the vector of the $C$ channels is multiplied by the same $O\times C$ matrix $\mathbf{W}[:,:,0,0]$ and the same bias is added. It is a dense layer shared by all the positions. In the check the two computations differ by $9\times10^{-16}$.
+#
+# (b) If the filter has the size $H\times W$ of the image and there is no padding, the output has the single position $(0,0)$ and $y[o]=b_o+\sum_{c,a,b}W[o,c,a,b]\,x[c,a,b]$, the dense layer with the matrix $\mathbf{W}$ reshaped to $O\times CHW$ (difference $1\times10^{-14}$ in the check). A "fully convolutional" network is one where the dense layers have been written in this form, so that the network can be applied to a larger image and produce a map of outputs.
+#
+# (c) The $1\times1$ convolution from $5$ to $7$ channels has $7(5+1)=42$ parameters, whatever the size of the image; the dense layer from the $5\cdot6\cdot6=180$ values to $7$ outputs has $7(180+1)=1267$, and the number grows with the image.
+
+# %%
+def solution_16_6():
+    """A 1x1 convolution is a dense layer shared by all positions; a convolution whose kernel is the size of the image is a dense layer."""
+    rng = np.random.default_rng(3)
+    x = rng.standard_normal((4, 5, 6, 6)); W = rng.standard_normal((7, 5, 1, 1)); b = rng.standard_normal(7)
+    y = conv_forward(x, W, b)[0]
+    z = np.einsum("nchw,oc->nohw", x, W[:, :, 0, 0]) + b[None, :, None, None]
+    print("1x1 convolution against a dense layer applied at every position:", np.abs(y - z).max())
+    Wf = rng.standard_normal((10, 5, 6, 6)); bf = rng.standard_normal(10)
+    yf = conv_forward(x, Wf, bf)[0]
+    zf = x.reshape(4, -1) @ Wf.reshape(10, -1).T + bf
+    print("convolution with a 6x6 kernel on a 6x6 image against a dense layer on the flattened image:", yf.shape, np.abs(yf.reshape(4, 10) - zf).max())
+    print("parameters: 1x1 convolution 5 -> 7:", 7 * (5 + 1), "| dense layer on the 5 x 6 x 6 = 180 inputs to 7 outputs:", 7 * (180 + 1))
+
+
+solution_16_6()
+
+# %% [markdown]
+# ### Computational exercises
+#
+# The next cell has the setup, the functions of Sections 16.7 to 16.11 that the solutions use (the list of layers, `fit`, `run_seeds`, the subsets, the translation and the augmentation) and the Fashion-MNIST data, loaded from the folder of the chapter if it was already downloaded.
+
+# %%
+import copy
+import math
+import time
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from sklearn.model_selection import train_test_split
+
+try:
+    import torchvision
+except ImportError:
+    torchvision = None
+
+if torch.cuda.is_available():
+    DEVICE = torch.device("cuda")
+elif getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+    DEVICE = torch.device("mps")
+else:
+    DEVICE = torch.device("cpu")
+CPU = torch.device("cpu")
+print("DEVICE:", DEVICE, "|", torch.cuda.get_device_name(0) if DEVICE.type == "cuda" else "no GPU used")
+_ = torch.manual_seed(SEED)
+
+
+class Normalize(nn.Module):
+    """Standardizes the input with fixed statistics (they are part of the model, so that the data stay in [0, 1])."""
+    def __init__(self, mean, std):
+        super().__init__()
+        self.register_buffer("mean", torch.tensor(mean, dtype=torch.float32).view(1, -1, 1, 1))
+        self.register_buffer("std", torch.tensor(std, dtype=torch.float32).view(1, -1, 1, 1))
+
+    def forward(self, x):
+        return (x - self.mean) / self.std
+
+
+def cnn_spec(widths=(32, 64), per_block=2, k=3, norm=True, down="max", head="gap", depthwise=False, size=28, in_ch=1, n_classes=10, stats=None):
+    """List of layers of a CNN: blocks of `per_block` convolutions, each followed by BN (optional) and ReLU, then a downsampling; then a head.
+    down: 'max' or 'avg' (2x2 pooling) or 'stride' (the last convolution of each block has stride 2); head: 'gap' (global average pooling) or 'flatten'.
+    depthwise=True replaces every convolution but the first by a depthwise k x k convolution followed by a 1 x 1 convolution (Proposition 16.8)."""
+    spec, c, s = [], in_ch, size
+    if stats is not None:
+        spec.append({"op": "normalize", "mean": stats[0], "std": stats[1]})
+    for w in widths:
+        for i in range(per_block):
+            stride = 2 if (down == "stride" and i == per_block - 1) else 1
+            if depthwise and c != in_ch:
+                spec.append({"op": "conv", "cin": c, "cout": c, "k": k, "stride": stride, "pad": k // 2, "groups": c})
+                spec.append({"op": "conv", "cin": c, "cout": w, "k": 1, "stride": 1, "pad": 0, "groups": 1})
+            else:
+                spec.append({"op": "conv", "cin": c, "cout": w, "k": k, "stride": stride, "pad": k // 2, "groups": 1})
+            if stride == 2:
+                s = out_size(s, k, k // 2, 2)
+            if norm:
+                spec.append({"op": "bn", "c": w})
+            spec.append({"op": "relu"})
+            c = w
+        if down in ("max", "avg"):
+            spec.append({"op": down + "pool", "k": 2})
+            s //= 2
+    if head == "gap":
+        spec += [{"op": "gap"}, {"op": "flatten"}, {"op": "linear", "nin": c, "nout": n_classes}]
+    else:
+        spec += [{"op": "flatten"}, {"op": "linear", "nin": c * s * s, "nout": n_classes}]
+    return spec
+
+
+def analyze(spec, c=1, h=28, w=28):
+    """Output shape, parameters and multiply-adds of every layer (equations 16.3 and 16.4), and the receptive field and jump of the convolutional part."""
+    rows, axis = [], []
+    for L in spec:
+        op, p, macs = L["op"], 0, 0
+        if op == "conv":
+            ho, wo = out_size(h, L["k"], L["pad"], L["stride"]), out_size(w, L["k"], L["pad"], L["stride"])
+            p = L["cout"] * (L["cin"] // L["groups"] * L["k"] ** 2 + 1)
+            macs = L["cout"] * (L["cin"] // L["groups"]) * L["k"] ** 2 * ho * wo
+            c, h, w = L["cout"], ho, wo
+            axis.append((L["k"], L["stride"], 1))
+        elif op in ("maxpool", "avgpool"):
+            h, w = h // L["k"], w // L["k"]
+            axis.append((L["k"], L["k"], 1))
+        elif op == "bn":
+            p = 2 * L["c"]
+        elif op == "gap":
+            h, w = 1, 1
+        elif op == "flatten":
+            c, h, w = c * h * w, 1, 1
+        elif op == "linear":
+            p, macs, c = L["nin"] * L["nout"] + L["nout"], L["nin"] * L["nout"], L["nout"]
+        rows.append({"op": op, "output": (c, h, w), "params": p, "macs": macs})
+    rf = receptive_field(axis)[-1] if axis else (1, 1)
+    return rows, {"params": sum(r["params"] for r in rows), "macs": sum(r["macs"] for r in rows), "receptive field": rf[0], "jump": rf[1], "output": rows[-1]["output"]}
+
+
+def build_cnn(spec, seed=0):
+    """The PyTorch model of a list of layers, with He initialization and zero biases (Chapter 15)."""
+    torch.manual_seed(seed)
+    mods = []
+    for L in spec:
+        op = L["op"]
+        if op == "normalize":
+            mods.append(Normalize(L["mean"], L["std"]))
+        elif op == "conv":
+            mods.append(nn.Conv2d(L["cin"], L["cout"], L["k"], stride=L["stride"], padding=L["pad"], groups=L["groups"]))
+        elif op == "bn":
+            mods.append(nn.BatchNorm2d(L["c"]))
+        elif op == "relu":
+            mods.append(nn.ReLU())
+        elif op == "maxpool":
+            mods.append(nn.MaxPool2d(L["k"]))
+        elif op == "avgpool":
+            mods.append(nn.AvgPool2d(L["k"]))
+        elif op == "gap":
+            mods.append(nn.AdaptiveAvgPool2d(1))
+        elif op == "flatten":
+            mods.append(nn.Flatten())
+        elif op == "linear":
+            mods.append(nn.Linear(L["nin"], L["nout"]))
+    net = nn.Sequential(*mods)
+    for m in net.modules():
+        if isinstance(m, (nn.Conv2d, nn.Linear)):
+            nn.init.kaiming_normal_(m.weight, nonlinearity="relu")
+            nn.init.zeros_(m.bias)
+    return net
+
+
+def sync(device=None):
+    d = device or DEVICE
+    if d.type == "cuda":
+        torch.cuda.synchronize()
+    elif d.type == "mps":
+        torch.mps.synchronize()
+
+
+@torch.no_grad()
+def evaluate(model, X, y, bs=2000):
+    model.eval()
+    loss, correct = 0.0, 0
+    for i in range(0, len(X), bs):
+        out = model(X[i:i + bs])
+        loss += F.cross_entropy(out, y[i:i + bs], reduction="sum").item()
+        correct += (out.argmax(1) == y[i:i + bs]).sum().item()
+    return loss / len(X), correct / len(X)
+
+
+def fit(model, data, epochs, lr=1e-3, batch=128, seed=0, weight_decay=0.0, augment=None, sched=None, device=None):
+    """AdamW on mini-batches. The epoch with the smallest validation loss is kept and the test set is evaluated once, at that epoch.
+    `data` = {"train": (X, y), "val": (X, y), "test": (X, y)} with tensors in the layout (N, C, H, W); `augment(xb)` transforms a training batch."""
+    device = device or DEVICE
+    model.to(device)
+    (Xtr, ytr), (Xva, yva), (Xte, yte) = (tuple(t.to(device) for t in data[k]) for k in ("train", "val", "test"))
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+    g = torch.Generator().manual_seed(seed)
+    hist = {"train_loss": [], "val_loss": [], "val_acc": [], "seconds": []}
+    best_val, best_ep, best_state, step = np.inf, 0, None, 0
+    for ep in range(1, epochs + 1):
+        sync(device)
+        t0 = time.perf_counter()
+        model.train()
+        perm = torch.randperm(len(Xtr), generator=g).to(device)
+        total, seen = torch.zeros((), device=device), 0
+        for i in range(0, len(perm), batch):
+            idx = perm[i:i + batch]
+            if len(idx) < 2:                      # a batch of one example would make a batch-normalization layer fail
+                continue
+            xb = Xtr[idx]
+            if augment is not None:
+                xb = augment(xb)
+            if sched is not None:
+                sched(opt, step)
+            loss = F.cross_entropy(model(xb), ytr[idx])
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            total += loss.detach() * len(idx)
+            seen += len(idx); step += 1
+        sync(device)
+        hist["seconds"].append(time.perf_counter() - t0)
+        hist["train_loss"].append(total.item() / seen)
+        vl, va = evaluate(model, Xva, yva)
+        hist["val_loss"].append(vl); hist["val_acc"].append(va)
+        if vl < best_val:
+            best_val, best_ep, best_state = vl, ep, copy.deepcopy(model.state_dict())
+        if not np.isfinite(hist["train_loss"][-1]):
+            break
+    if best_state is not None:
+        model.load_state_dict(best_state)
+    tl, ta = evaluate(model, Xte, yte)
+    m = min(len(Xtr), 10000)
+    return {"model": model, "hist": hist, "best_epoch": best_ep, "val_loss": best_val, "val_acc": hist["val_acc"][max(best_ep, 1) - 1], "test_acc": ta, "test_loss": tl,
+            "train_acc": evaluate(model, Xtr[:m], ytr[:m])[1], "seconds_per_epoch": float(np.mean(hist["seconds"])), "params": sum(p.numel() for p in model.parameters())}
+
+
+def run_seeds(build, data, seeds=(0, 1, 2), **kw):
+    """build(seed) returns a freshly initialized model; the seed also fixes the order of the mini-batches."""
+    return [fit(build(s), data, seed=s, **kw) for s in seeds]
+
+
+def table_row(name, res):
+    t = np.array([r["test_acc"] for r in res])
+    return {"model": name, "parameters": res[0]["params"], "val loss": np.mean([r["val_loss"] for r in res]), "train acc": np.mean([r["train_acc"] for r in res]),
+            "test acc": t.mean(), "sd": t.std(), "selected epoch": np.mean([r["best_epoch"] for r in res]), "s/epoch": np.mean([r["seconds_per_epoch"] for r in res])}
+
+
+def load_fashion(root="../chapters/data"):
+    if torchvision is None:
+        raise RuntimeError("torchvision is needed for Fashion-MNIST: see Section 16.1.1")
+    tr = torchvision.datasets.FashionMNIST(root, train=True, download=True)
+    te = torchvision.datasets.FashionMNIST(root, train=False, download=True)
+    return tr.data.numpy(), tr.targets.numpy(), te.data.numpy(), te.targets.numpy()
+
+
+def img_tensors(X, y):
+    return torch.tensor(X, dtype=torch.float32, device=DEVICE).unsqueeze(1) / 255.0, torch.tensor(y, dtype=torch.long, device=DEVICE)
+
+
+def subset_idx(n, seed=SEED, total=55000):
+    return torch.randperm(total, generator=torch.Generator().manual_seed(seed))[:n]
+
+
+def subset(data, n):
+    if n >= len(data["train"][1]):
+        return data
+    idx = subset_idx(n).to(DEVICE)
+    return {"train": (data["train"][0][idx], data["train"][1][idx]), "val": data["val"], "test": data["test"]}
+
+
+def epochs_for(n, target_updates=3000, batch=128):
+    return int(np.clip(round(target_updates / math.ceil(n / batch)), 20, 200))
+
+
+def translate(x, dx, dy=0):
+    """Shift images by dx columns to the right and dy rows down, filling with zeros (the black background)."""
+    out = torch.zeros_like(x)
+    H, W = x.shape[-2:]
+    out[..., max(dy, 0):H + min(dy, 0), max(dx, 0):W + min(dx, 0)] = x[..., max(-dy, 0):H - max(dy, 0), max(-dx, 0):W - max(dx, 0)]
+    return out
+
+
+def affine_shift(x, dx, dy=None, flip=None):
+    """Shift each image of the batch by dx[i] pixels (positive: the content moves left) and dy[i] pixels, and mirror it horizontally where flip[i] is True."""
+    n, _, H, W = x.shape
+    theta = torch.zeros(n, 2, 3, device=x.device, dtype=x.dtype)
+    theta[:, 0, 0] = 1.0 if flip is None else 1.0 - 2.0 * flip.to(x.dtype)
+    theta[:, 1, 1] = 1.0
+    theta[:, 0, 2] = dx.to(x.dtype) * 2.0 / W
+    if dy is not None:
+        theta[:, 1, 2] = dy.to(x.dtype) * 2.0 / H
+    grid = F.affine_grid(theta, tuple(x.shape), align_corners=False)
+    return F.grid_sample(x, grid, mode="nearest", padding_mode="zeros", align_corners=False)
+
+
+def make_augment(max_shift=2, flip=False):
+    def augment(x):
+        n = len(x)
+        dx = torch.randint(-max_shift, max_shift + 1, (n,), device=x.device)
+        dy = torch.randint(-max_shift, max_shift + 1, (n,), device=x.device)
+        fl = torch.rand(n, device=x.device) < 0.5 if flip else None
+        return affine_shift(x, dx, dy, fl)
+    return augment
+
+
+CLASSES = ["T-shirt/top", "Trouser", "Pullover", "Dress", "Coat", "Sandal", "Shirt", "Sneaker", "Bag", "Ankle boot"]
+Xf_all, yf_all, Xf_te, yf_te = load_fashion()
+idx_tr, idx_va = train_test_split(np.arange(len(yf_all)), test_size=5000, random_state=SEED, stratify=yf_all)
+FM = {"train": img_tensors(Xf_all[idx_tr], yf_all[idx_tr]), "val": img_tensors(Xf_all[idx_va], yf_all[idx_va]), "test": img_tensors(Xf_te, yf_te)}
+FM_STATS = ([float(FM["train"][0].mean())], [float(FM["train"][0].std())])
+REF_SPEC = cnn_spec(widths=(32, 64), per_block=2, k=3, norm=True, down="max", head="gap", size=28, stats=FM_STATS)
+ABL_BASE = dict(widths=(32, 64), per_block=2, k=3, norm=True, down="max", head="gap", depthwise=False, size=28, stats=FM_STATS)
+print("Fashion-MNIST:", {k: tuple(v[0].shape) for k, v in FM.items()}, "| pixel statistics", FM_STATS)
+
+# %% [markdown]
+# **Solution 16.7 — Test-time augmentation.**
+
+# %%
+def predict_proba(model, X, views, bs=2000):
+    model.eval()
+    total = 0
+    with torch.no_grad():
+        for v in views:
+            total = total + torch.cat([F.softmax(model(v(X[i:i + bs])), dim=1) for i in range(0, len(X), bs)])
+    return total / len(views)
+
+
+def solution_16_7():
+    """Test-time augmentation: average the predicted probabilities over the original, the mirrored and the shifted test image."""
+    n = 20000
+    d = subset(FM, n)
+    res = run_seeds(lambda s: build_cnn(REF_SPEC, s), d, seeds=(0, 1, 2), epochs=2 * epochs_for(n), lr=1e-3, batch=128, augment=make_augment(2, flip=True))
+    Xte, yte = FM["test"]
+    ident, mirror = (lambda x: x), (lambda x: torch.flip(x, dims=[-1]))
+    shifts = [lambda x, a=a, b=b: translate(x, a, b) for a, b in [(1, 0), (-1, 0), (0, 1), (0, -1)]]
+    views = {"single view": [ident], "mirror image only": [mirror], "original + mirror": [ident, mirror], "original + 4 shifts of 1 px": [ident] + shifts, "original + mirror + 4 shifts": [ident, mirror] + shifts}
+    rows = []
+    for name, vs in views.items():
+        acc = np.array([(predict_proba(r["model"], Xte, vs).argmax(dim=1) == yte).float().mean().item() for r in res])
+        rows.append({"views": name, "test accuracy": acc.mean(), "sd": acc.std()})
+    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+
+solution_16_7()
+
+# %% [markdown]
+# A model trained with mirror images does not distinguish them: the mirror image alone has $0.8967$ against $0.8973$ for the original. Averaging the probabilities over the original and its mirror image gives $0.8999$ ($+0.0026$), over the original and four shifts of one pixel $0.9009$ ($+0.0036$), and over all six versions $0.9015$ ($+0.0042$), about four images per thousand, at the price of two to six forward passes for each image. The standard deviations of the column ($0.001$ to $0.0035$) are the spread of the *level* across the three models; the three models are the same in every row, and we did not print the gain of each, so that the table cannot say how stable the gain is from model to model. The first row reproduces, to four digits, the row of $20{,}000$ images with shifts and mirror images of Section 16.11 ($0.8973\pm0.0034$).
+#
+# **Solution 16.8 — Batch normalization and the learning rate.**
+
+# %%
+def solution_16_8():
+    """Batch normalization and the learning rate: validation loss and test accuracy of the reference network, with and without BN."""
+    d = subset(FM, 20000)
+    rows = []
+    for norm in (True, False):
+        spec = cnn_spec(**{**ABL_BASE, "norm": norm})
+        for lr in (1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2):
+            res = run_seeds(lambda s: build_cnn(spec, s), d, seeds=(0, 1, 2), epochs=10, lr=lr, batch=128)
+            rows.append({"batch normalization": norm, "learning rate": lr, "val loss": np.mean([r["val_loss"] for r in res]), "test acc": np.mean([r["test_acc"] for r in res]),
+                         "sd": np.std([r["test_acc"] for r in res]), "diverged runs": sum(not np.isfinite(r["hist"]["train_loss"][-1]) for r in res)})
+    print(pd.DataFrame(rows).to_string(index=False, float_format=lambda v: f"{v:.4g}"))
+
+
+solution_16_8()
+
+# %% [markdown]
+# With batch normalization all six rates train: the test accuracy rises from $0.817$ at $10^{-4}$ to $0.883$ at $3\cdot10^{-3}$ and $0.886$ at $3\cdot10^{-2}$, and the validation loss from $0.551$ to $0.279$; it is still falling at the largest rate, so that the grid does not locate the best one. Without it, the useful rates are $10^{-3}$ and $3\cdot10^{-3}$ ($0.867$ and $0.888$, with the best validation loss of that family, $0.2805$, at the second); at $10^{-2}$ the runs are unstable ($0.820\pm0.045$, validation loss $0.442$), and at $3\cdot10^{-2}$ they all fail: the accuracy is $0.1000$ and the validation loss $2.303=\ln10$, a network that predicts the same distribution for every image. The column "diverged runs" is $0$ in the whole table, because the criterion is a non-finite training loss: **a run that has failed need not produce a `nan`**, and the loss at $\ln K$ is the symptom (Section 15.8.1).
+#
+# At the rates that work for both, the best accuracies are equal within their standard deviations ($0.8859\pm0.0007$ with batch normalization at $3\cdot10^{-2}$, $0.8878\pm0.0008$ without it at $3\cdot10^{-3}$), and the validation losses too ($0.279$ and $0.281$). Batch normalization is better at the small rates ($0.817$ against $0.782$ at $10^{-4}$, $0.855$ against $0.818$ at $3\cdot10^{-4}$), where a network that is trained for $10$ epochs is far from its minimum. What it changes is the **width of the usable range**: the rates within two points of the best accuracy of the family are $10^{-3}$ to $3\cdot10^{-2}$, a factor of $30$, with batch normalization, and $3\cdot10^{-3}$ alone without it ($10^{-3}$ is just outside). It lowers the cost of a wrong guess of the learning rate; it does not raise the accuracy that one reaches with the right one.
+#
+# **Solution 16.9 — A transformation that changes the label.**
+
+# %%
+def solution_16_9():
+    """A transformation that changes the label: vertical flips as an augmentation of Fashion-MNIST."""
+    n = 20000
+    d = subset(FM, n)
+    vflip = lambda x: torch.where(torch.rand(len(x), 1, 1, 1, device=x.device) < 0.5, torch.flip(x, dims=[-2]), x)
+    Xte, yte = FM["test"]
+    out = {}
+    for name, aug in [("none", None), ("vertical flips", vflip)]:
+        res = run_seeds(lambda s: build_cnn(REF_SPEC, s), d, seeds=(0, 1, 2), epochs=2 * epochs_for(n), lr=1e-3, batch=128, augment=aug)
+        per_class = np.zeros(10)
+        for r in res:
+            r["model"].eval()
+            with torch.no_grad():
+                pred = torch.cat([r["model"](Xte[i:i + 2000]).argmax(1) for i in range(0, len(Xte), 2000)])
+            per_class += np.array([(pred[yte == c] == c).float().mean().item() for c in range(10)]) / len(res)
+        out[name] = (np.mean([r["test_acc"] for r in res]), np.std([r["test_acc"] for r in res]), per_class)
+        print(f"{name}: test accuracy {out[name][0]:.4f} +- {out[name][1]:.4f}")
+    print(pd.DataFrame({"class": CLASSES, "none": out["none"][2], "vertical flips": out["vertical flips"][2], "difference": out["vertical flips"][2] - out["none"][2]}).to_string(index=False, float_format=lambda v: f"{v:.3f}"))
+
+
+solution_16_9()
+
+# %% [markdown]
+# The prediction is not obvious: an upside-down trouser is still a trouser, and many items are recognizable upside down. The overall test accuracy goes from $0.8945\pm0.0039$ to $0.8897\pm0.0059$, a loss of half a point, within the spread of the seeds: **the number that one would look at does not flag the transformation**. The classes do not move together. Coat loses $7.8$ points ($0.883$ to $0.806$), Dress $2.6$, T-shirt/top $2.4$ and Ankle boot $2.3$, while Shirt *gains* $9.8$ ($0.652$ to $0.750$), Sneaker $1.0$, Pullover $0.4$ and Sandal $0.3$; Trouser and Bag are nearly unchanged. The two largest changes have opposite signs and similar sizes, in two classes of the cluster of garments with sleeves, which suggests that the flips moved the boundary between neighboring classes (a plausible reading: the position of the collar and of the hem is information that distinguishes them, and the augmentation removes it) and not that they made the model worse everywhere; the confusion matrices, which we did not compute, would settle it. Each class has $1000$ test images, so that the accuracy of a class has a standard error of about $0.01$ for one model, and only the two largest changes are clearly beyond it. Whether a transformation keeps the label is a fact about the task and it is checked by the quantity that the task cares about, here the accuracy of each class.
+#
+# **Solution 16.10 — The width of the network.**
+
+# %%
+def solution_16_10():
+    """Width of the network: parameters against test error."""
+    d = subset(FM, 20000)
+    rows = []
+    for widths in [(8, 16), (16, 32), (32, 64), (64, 128), (128, 256)]:
+        spec = cnn_spec(**{**ABL_BASE, "widths": widths})
+        res = run_seeds(lambda s: build_cnn(spec, s), d, seeds=(0, 1, 2), epochs=20, lr=1e-3, batch=128)
+        rows.append({"widths": widths, "parameters": res[0]["params"], "val loss": np.mean([r["val_loss"] for r in res]), "train acc": np.mean([r["train_acc"] for r in res]),
+                     "test acc": np.mean([r["test_acc"] for r in res]), "sd": np.std([r["test_acc"] for r in res]), "s/epoch": np.mean([r["seconds_per_epoch"] for r in res])})
+    t = pd.DataFrame(rows)
+    print(t.to_string(index=False, float_format=lambda v: f"{v:,.4f}" if abs(v) < 10 else f"{v:,.0f}"))
+    slope = np.polyfit(np.log(t["parameters"]), np.log(1 - t["test acc"]), 1)[0]
+    print(f"slope of log(test error) against log(parameters): {slope:.3f}")
+
+
+solution_16_10()
+
+# %% [markdown]
+# From $4418$ to $1{,}038{,}218$ parameters ($235$ times more) the test accuracy rises from $0.8544$ to $0.8963$, $4.2$ points. The path is not monotone: the width $(64,128)$ has $0.8825$ against $0.8847$ for $(32,64)$, a difference far inside the standard deviation of the first ($0.0086$). The training accuracy rises at every step ($0.866$, $0.900$, $0.920$, $0.924$, $0.949$), so that the difference between the training and the test accuracy grows, from $0.012$ for the narrowest network to $0.053$ for the widest: a larger network fits the training set better, and generalizes a little better, with diminishing returns. The slope of $\log(\text{test error})$ against $\log(\text{parameters})$ is $-0.053$, with $R^2=0.86$ and residuals within $5\%$ of the error, so that the line describes the five points reasonably and no more: it says that at this budget a hundredfold increase in the parameters divides the error by about $1.3$, and that halving it would take some $5\times10^5$ times more parameters, an extrapolation that nothing here supports. The time per epoch is nearly flat for the two narrowest networks ($0.31$ and $0.33$ s, for $3.8$ times more parameters), which is the fixed cost of every step on a GPU, and then grows like the multiply–adds ($0.57$, $1.47$, $3.99$ s).

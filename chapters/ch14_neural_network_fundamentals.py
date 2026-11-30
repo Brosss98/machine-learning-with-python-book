@@ -721,14 +721,16 @@ print(f"random start: the hidden units differ: largest difference between the fi
 # **PyTorch** is an open-source library for numerical computing on arrays called *tensors*, with **automatic differentiation**: it records the operations performed on tensors and computes the gradient of any scalar result with respect to its inputs, which is exactly what (14.10) does by hand, for any composition of operations. It runs on CPUs and, when available, on GPUs. It needs Python 3.10 or later. The installation depends on the operating system and on the hardware, and it changes from release to release, so the authoritative source is the selector on the page *Get Started* of pytorch.org, which prints the exact command for your system. The two commands that cover most readers are the following, to be run in the same environment as the rest of the book (the setup guide of Chapter 1), with the environment activated.
 #
 # ```bash
-# # Windows and macOS: the default wheel includes everything that is needed
+# # macOS: the default wheel includes everything that is needed (and can use the Apple GPU)
+# # Windows: the default wheel is a CPU build; for an NVIDIA GPU use the command of the selector, for example:
+# #   pip install torch --index-url https://download.pytorch.org/whl/cu128
 # pip install torch
 #
 # # Linux, CPU only (a smaller download, enough for every notebook of this book)
 # pip install torch --index-url https://download.pytorch.org/whl/cpu
 # ```
 #
-# On Linux the plain `pip install torch` downloads a build with CUDA libraries for NVIDIA GPUs, which is several times larger; the `--index-url` of the second command selects the CPU build. With an NVIDIA GPU, the selector gives the command for the CUDA version that matches your driver. With conda, the selector also gives a `conda install` command. The repository's `requirements.txt` and `environment.yml` list `torch` from this chapter on. Chapters 16 and 17 need the companion package `torchvision` as well, which has the same installation command and is introduced there.
+# On Linux the plain `pip install torch` downloads a build with CUDA libraries for NVIDIA GPUs, which is several times larger; the `--index-url` of the second command selects the CPU build. On Windows the plain wheel has no CUDA support. With an NVIDIA GPU, the selector gives the command for the CUDA version that matches your driver. With conda, the selector also gives a `conda install` command. The repository's `requirements.txt` and `environment.yml` list `torch` from this chapter on. Chapters 16 and 17 need the companion package `torchvision` as well, which has the same installation command and is introduced there.
 #
 # To check the installation, import the library and look at the version and at the devices:
 #

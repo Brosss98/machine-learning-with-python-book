@@ -57,6 +57,7 @@ project:
       children:
         - file: chapters/ch14_neural_network_fundamentals.ipynb
         - file: chapters/ch15_training_deep_networks.ipynb
+        - file: chapters/ch16_cnns_convolution_architectures.ipynb
     - title: "Appendices"
       children:
         - file: appendices/appendix_c_solutions.ipynb

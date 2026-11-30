@@ -238,6 +238,20 @@ In code, the data matrix is an array `X` of shape `(n, d)`, with one sample per 
 | $T$ | Temperature of the softmax in Exercise 15.9 (the number of steps in Section 15.4.5 is also written $T$) |
 | `DEVICE`, `CPU` | The device on which a model runs (`cuda`, `mps` or `cpu`) and the CPU (Section 15.1) |
 
+## Convolutional networks (Chapter 16)
+
+| Symbol | Meaning |
+|---|---|
+| $\star$ | Cross-correlation of an image with a filter, $(\mathbf{x}\star\mathbf{w})[i,j]=\sum_{a,b}w[a,b]\,x[i+a,j+b]$ (16.1); what deep-learning libraries call a convolution (the true convolution flips the filter) |
+| $C,\ O,\ k_h,\ k_w$ | Input channels, output channels (filters) and size of the filter of a convolutional layer; the weight tensor $\mathbf{W}$ has the shape $(O,C,k_h,k_w)$ (16.2) |
+| $p,\ s,\ d$ | Padding, stride and dilation of a convolution (16.2, 16.3). (Not the dropout probability $p$ of Chapter 15) |
+| $H,\ W,\ H_\mathrm{out},\ W_\mathrm{out}$ | Height and width of an image and of the output of a layer; $n_\mathrm{out}=\lfloor(n+2p-d(k-1)-1)/s\rfloor+1$ (16.3) (Proposition 16.2). ($W$ with no index is the image width; the weights of a layer are $\mathbf{W}$ in bold or $W[o,c,a,b]$) |
+| $\mathbf{S}_1,\ \mathbf{S}_2$ | Circular translations of an image by one row and by one column (Section 16.4); a linear map commutes with both if and only if it is a circular convolution (16.5) (Theorem 16.5) |
+| $r_l,\ j_l$ | Receptive field and jump (distance in the input between neighboring units) of layer $l$, $r_l=r_{l-1}+d_l(k_l-1)j_{l-1}$ and $j_l=j_{l-1}s_l$ (16.6) (Proposition 16.6) |
+| $\mathbf{G}$ | Gradient of the loss with respect to the output of a convolutional layer, in the backward pass (16.7–16.9) (Proposition 16.7) |
+| $\mathbf{M}$ | Mirror image of an image, $x[i,j]\mapsto x[i,-j\bmod W]$ (Exercise 16.4) |
+| `Normalize`, `cnn_spec`, `build_cnn`, `fit` | The standardization layer, the list of layers of a CNN, the function that builds the PyTorch model from it and the training function of Sections 16.7 and 16.8 |
+
 ## Probability
 
 | Symbol | Meaning |
