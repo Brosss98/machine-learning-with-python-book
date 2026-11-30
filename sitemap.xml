@@ -2,90 +2,94 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/appendix-c-solutions/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch01-setup-guide/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch01-what-is-machine-learning/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch02-python-math-toolkit/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch03-statistical-learning-theory/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch04-local-methods-knn-bias-variance/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch05-model-evaluation-cv-tuning/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch06-linear-models-regularization/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch07-optimization-gd-sgd/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch08-support-vector-machines/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch09-kernels-representer-theorem/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch10-sparsity-feature-selection/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch11-decision-trees-ensembles/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch12-clustering/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch13-dimensionality-reduction/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch14-neural-network-fundamentals/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/ch15-training-deep-networks/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://brosss98.github.io/machine-learning-with-python-book/ch16-cnns-convolution-architectures/</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/copyright/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/how-to-use/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/notation/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://brosss98.github.io/machine-learning-with-python-book/preface/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
 </urlset>
